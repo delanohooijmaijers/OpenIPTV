@@ -1,0 +1,45 @@
+# OpenIPTV
+
+A native Windows player for HTTP and HTTPS streams, M3U playlists and HLS. Search channels and groups while you watch, star a station directly in the list, or switch back to a recently played channel.
+
+![OpenIPTV with fictional sample channels](preview.png)
+
+## Get started
+
+1. Install [64-bit VLC 3](https://www.videolan.org/vlc/download-windows.html) in the default Program Files folder.
+2. Download **OpenIPTV.exe** from [Releases](https://github.com/delanohooijmaijers/OpenIPTV/releases/latest) and run it on 64-bit Windows with .NET Framework 4.8. The executable is unsigned.
+3. Choose **+ Add**. Open a local M3U or M3U8 playlist, paste a playlist URL, or choose **Single stream URL** for a direct channel.
+4. Choose a channel to play it. No streams or subscriptions are included. Use sources you trust and have permission to access.
+
+The importer skips URLs containing /movie/ and /series/ by default. Uncheck **Skip movie and series folders** to include them.
+
+## Navigation
+
+| Action | Control |
+| --- | --- |
+| Search titles and groups | Ctrl+F, then Enter to play the first match |
+| Narrow the list | Open **All groups**, type a name and select a group |
+| Clear filters | **Reset** or select a tab |
+| Save a favorite | Click a star in the list or next to the volume control |
+| Revisit channels | **Recent** shows up to 50 distinct channels from this session |
+| Enter or exit full screen | F11 or double-click the video |
+| Full-screen controls | Space to pause or resume, Up and Down to change channels, Esc to exit |
+| Remove all channels | Gear menu → **Clear library** |
+
+## Local data
+
+OpenIPTV stores channels and favorites in %LOCALAPPDATA%\OpenIPTV\channels.dat, compressed and encrypted with Windows DPAPI for the current user. On first launch it copies an existing HarborIPTV library if one is present. The original stays in its own folder. Recent history is held in memory.
+
+Playlist and stream URLs can contain account credentials. Keep them out of issue reports and screenshots. Prefer HTTPS when your provider offers it.
+
+## Build from source
+
+On 64-bit Windows with .NET Framework 4.8, close the player and run the following in PowerShell in the repository directory.
+
+    .\build.ps1
+
+The script uses the framework C# compiler, embeds the WPF interface from main.xaml and writes OpenIPTV.exe next to app.cs. VLC is needed at runtime and is distributed separately.
+
+## License
+
+[MIT](LICENSE). Contributions are welcome.
