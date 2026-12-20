@@ -9,9 +9,11 @@ A native Windows player for HTTP and HTTPS streams, M3U playlists and HLS. Searc
 1. Install [64-bit VLC 3](https://www.videolan.org/vlc/download-windows.html) in the default Program Files folder.
 2. Download **OpenIPTV.exe** from [Releases](https://github.com/delanohooijmaijers/OpenIPTV/releases/latest) and run it on 64-bit Windows with .NET Framework 4.8. The executable is unsigned.
 3. Choose **+ Add**. Open a local M3U or M3U8 playlist, paste a playlist URL, or choose **Single stream URL** for a direct channel.
-4. Choose a channel to play it. No streams or subscriptions are included. Use sources you trust and have permission to access.
+4. Choose **Live TV**, **Movies** or **Series** above the search box. No streams or subscriptions are included. Use sources you trust and have permission to access.
 
-The importer skips URLs containing /movie/ and /series/ by default. Uncheck **Skip movie and series folders** to include them.
+Upgrading from 1.0? If your library only contains live channels, add the same playlist again. Leave **Live TV only** unchecked. Existing URLs are skipped. Back up your original library before upgrading, since 1.0 cannot read the new storage format.
+
+OpenIPTV recognizes /movie/ and /series/ paths and common video file extensions. Series with season markers such as S01E02 are grouped by title and provider group. Choose a show, then select a season and episode. Press Esc to return to the series list. Unrecognized episode names may appear as standalone entries. The progress slider appears for on-demand video when VLC reports a duration and supports seeking.
 
 ## Navigation
 
@@ -28,7 +30,7 @@ The importer skips URLs containing /movie/ and /series/ by default. Uncheck **Sk
 
 ## Local data
 
-OpenIPTV stores channels and favorites in %LOCALAPPDATA%\OpenIPTV\channels.dat, compressed and encrypted with Windows DPAPI for the current user. On first launch it copies an existing HarborIPTV library if one is present. The original stays in its own folder. Recent history is held in memory.
+OpenIPTV stores channels and favorites in %LOCALAPPDATA%\OpenIPTV\channels.dat and a separate channels.dat.stars favorites file, encrypted with Windows DPAPI for the current user. On first launch it copies an existing HarborIPTV library if one is present. The original stays in its own folder. Recent history is held in memory.
 
 Playlist and stream URLs can contain account credentials. Keep them out of issue reports and screenshots. Prefer HTTPS when your provider offers it.
 

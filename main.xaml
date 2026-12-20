@@ -83,12 +83,17 @@
               <TextBlock Text="OpenIPTV" FontSize="23" FontWeight="Bold" Margin="10,0,0,0"/>
             </StackPanel>
           </DockPanel>
+          <UniformGrid Columns="3" Margin="0,0,0,14">
+            <Button Name="live" FontWeight="SemiBold" Padding="0,10">Live TV</Button>
+            <Button Name="movies" FontWeight="SemiBold" Padding="0,10">Movies</Button>
+            <Button Name="series" FontWeight="SemiBold" Padding="0,10">Series</Button>
+          </UniformGrid>
           <Border Background="#101424" CornerRadius="8" Padding="10,2">
             <DockPanel>
               <TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#adbcd5"></TextBlock>
               <Button Name="erase" DockPanel.Dock="Right" Style="{StaticResource icon}" FontSize="13" ToolTip="Clear search" Content=""/>
               <Grid>
-                <TextBox Name="search" BorderThickness="0" ToolTip="Search channels and groups (Ctrl+F)"/>
+                <TextBox Name="search" BorderThickness="0" ToolTip="Search titles and groups (Ctrl+F)"/>
                 <TextBlock Name="hint" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="#adbcd5">Search channels or groups</TextBlock>
               </Grid>
             </DockPanel>
@@ -135,7 +140,9 @@
               </StackPanel>
             </Border>
           </Popup>
-          <DockPanel Margin="2,10,0,8">
+          <Button Name="back" Margin="0,8,0,0" Background="#263552" Foreground="#72ebd1" Visibility="Collapsed">←  All series</Button>
+          <ComboBox Name="season" Visibility="Collapsed" Margin="0,6,0,0" Padding="6"/>
+          <DockPanel Margin="2,6,0,5">
             <Button Name="reset" DockPanel.Dock="Right" Foreground="#72ebd1" Padding="5,4" Background="Transparent">Reset</Button>
             <TextBlock Name="count" VerticalAlignment="Center" Foreground="#adbcd5"/>
           </DockPanel>
@@ -171,10 +178,10 @@
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <DockPanel>
-                  <Button DockPanel.Dock="Right" Content="{Binding Mark}" Style="{StaticResource icon}" FontSize="16" Foreground="{Binding StarColor}" ToolTip="Toggle favorite" Tag="star"/>
+                  <Button DockPanel.Dock="Right" Content="{Binding Mark}" Style="{StaticResource icon}" FontSize="16" Foreground="{Binding StarColor}" ToolTip="Toggle favorite" Tag="star" IsHitTestVisible="{Binding Playable}" Focusable="False"/>
                   <StackPanel>
-                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="White" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Group}" Foreground="#abb7ce" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Display}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="White" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Subtitle}" Foreground="#abb7ce" FontSize="12" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                 </DockPanel>
               </DataTemplate>
@@ -188,9 +195,9 @@
       <Border DockPanel.Dock="Bottom" Name="bar" Padding="18,14">
         <DockPanel>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-            <Button Name="prev" Style="{StaticResource icon}" Content="" ToolTip="Previous channel"/>
+            <Button Name="prev" Style="{StaticResource icon}" Content="" ToolTip="Previous item"/>
             <Button Name="play" Style="{StaticResource icon}" Background="#72ebd1" Foreground="#101424" Content="" ToolTip="Play or pause"/>
-            <Button Name="next" Style="{StaticResource icon}" Content="" ToolTip="Next channel"/>
+            <Button Name="next" Style="{StaticResource icon}" Content="" ToolTip="Next item"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Name="fav" Style="{StaticResource icon}" Content="" ToolTip="Toggle favorite"/>
@@ -199,11 +206,16 @@
             <Button Name="full" Style="{StaticResource icon}" Content="" ToolTip="Full screen (F11, Esc to exit)"/>
           </StackPanel>
           <StackPanel VerticalAlignment="Center" Margin="10,0">
-            <TextBlock Name="title" Text="No channel selected" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+            <TextBlock Name="title" Text="Nothing playing" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
             <TextBlock Name="status" Foreground="#abb7ce" TextTrimming="CharacterEllipsis" FontSize="12"/>
           </StackPanel>
         </DockPanel>
       </Border>
+      <DockPanel Name="timeline" DockPanel.Dock="Bottom" Margin="18,9,18,0" Visibility="Collapsed">
+        <TextBlock Name="elapsed" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBlock Name="duration" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        <Slider Name="seek" Maximum="1" IsMoveToPointEnabled="True"/>
+      </DockPanel>
       <Grid Background="Black" ClipToBounds="True">
         <Viewbox Stretch="UniformToFill">
           <Canvas Width="1000" Height="700">

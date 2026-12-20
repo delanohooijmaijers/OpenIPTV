@@ -25,6 +25,43 @@ public class Channel
     public string Group { get; set; }
     public bool Star { get; set; }
 
+    [XmlIgnore]
+    public int Kind;
+    [XmlIgnore]
+    public int Season;
+    [XmlIgnore]
+    public int Number;
+    [XmlIgnore]
+    public List<Channel> Children;
+    public bool Playable
+    {
+        get
+        {
+            return Children == null;
+        }
+    }
+
+    public string Display
+    {
+        get
+        {
+            if (Kind != 2 || !Playable || Season == 0)
+                return Title;
+            var suffix = Regex.Replace(Title, @"^.*?\bS\d+\s*[-.]?\s*E\d+\s*[-.: ]*", "", RegexOptions.IgnoreCase);
+            if (Number == 0)
+                suffix = Regex.Replace(Title, @"^.*?\bS\d+\b\s*[-.: ]*", "", RegexOptions.IgnoreCase);
+            return "S" + Season.ToString("00") + (Number > 0 ? "E" + Number.ToString("00") : "") + "   " + suffix;
+        }
+    }
+
+    public string Subtitle
+    {
+        get
+        {
+            return Children == null ? Group : Children.Count + " episodes · " + Group;
+        }
+    }
+
     public string StarColor
     {
         get
@@ -37,6 +74,8 @@ public class Channel
     {
         get
         {
+            if (!Playable)
+                return "\ue76c";
             return Star ? "\ue735" : "\ue734";
         }
     }
@@ -84,7 +123,136 @@ class OpenIPTV
     static extern void libvlc_video_set_mouse_input(IntPtr p, uint v);
     [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
     static extern void libvlc_video_set_key_input(IntPtr p, uint v);
+    [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
+    static extern long libvlc_media_player_get_length(IntPtr player);
+    [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
+    static extern void libvlc_media_player_set_time(IntPtr player, long ms);
+    [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
+    static extern int libvlc_media_player_is_seekable(IntPtr player);
     static Window w;
+    static int section;
+    static List<Channel>[] shelves;
+    static Channel folder;
+    static bool syncing;
+    static Regex seasonPattern = new Regex(@"\bS(\d{1,4})\b|\bS(\d{1,4})E\d+|\b(\d{1,3})x\d+\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    static Regex episodePattern = new Regex(@"\bS\d+\s*[-.]?\s*E(\d+)|\b\d+x(\d+)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    static Regex moviePattern = new Regex(@"\.(mp4|mkv|avi|mov|m4v|webm)(?:[?#]|$)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    static int IndexNumber(Match m)
+    {
+        int n;
+        for (int i = 1; i < m.Groups.Count; i++)
+            if (int.TryParse(m.Groups[i].Value, out n))
+                return n;
+        return 0;
+    }
+
+    static void BuildShelves()
+    {
+        shelves = new[]
+        {
+            new List<Channel>(),
+            new List<Channel>(),
+            new List<Channel>()
+        };
+        var shows = new Dictionary<string, Channel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in all)
+        {
+            var match = seasonPattern.Match(c.Title);
+            bool isMovie = c.Url.IndexOf("/movie/", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool show = c.Url.IndexOf("/series/", StringComparison.OrdinalIgnoreCase) >= 0 || (!isMovie && match.Success && episodePattern.IsMatch(c.Title) && moviePattern.IsMatch(c.Url));
+            c.Kind = show ? 2 : isMovie || moviePattern.IsMatch(c.Url) ? 1 : 0;
+            if (!show || !match.Success || match.Index == 0)
+            {
+                shelves[c.Kind].Add(c);
+                continue;
+            }
+
+            string prefix = c.Title.Substring(0, match.Index).TrimEnd(' ', '-', '|', '.');
+            string key = c.Group + "\n" + prefix;
+            Channel parent;
+            if (!shows.TryGetValue(key, out parent))
+            {
+                parent = new Channel
+                {
+                    Title = prefix,
+                    Group = c.Group,
+                    Kind = 2,
+                    Children = new List<Channel>()
+                };
+                shows.Add(key, parent);
+                shelves[2].Add(parent);
+            }
+
+            c.Season = IndexNumber(match);
+            c.Number = IndexNumber(episodePattern.Match(c.Title));
+            parent.Children.Add(c);
+        }
+
+        foreach (var show in shows.Values)
+            show.Children = show.Children.OrderBy(c => c.Season).ThenBy(c => c.Number).ToList();
+    }
+
+    static void Switch(int index)
+    {
+        section = index;
+        folder = null;
+        groupNames = shelves[index].Select(c => c.Group).Distinct().OrderBy(x => x).ToArray();
+        var buttons = new[]
+        {
+            B("live"),
+            B("movies"),
+            B("series")
+        };
+        for (int i = 0; i < 3; i++)
+        {
+            buttons[i].Background = i == index ? B("add").Background : System.Windows.Media.Brushes.Transparent;
+            buttons[i].Foreground = i == index ? w.Background : w.Foreground;
+        }
+
+        SelectTab(0);
+    }
+
+    static void OpenFolder(Channel c)
+    {
+        folder = c;
+        var season = Get<ComboBox>("season");
+        filtering = true;
+        season.ItemsSource = c == null ? null : new[]
+        {
+            "All seasons"
+        }.Concat(c.Children.Select(item => item.Season).Distinct().Select(n => "Season " + n)).ToArray();
+        season.SelectedIndex = c == null ? -1 : 0;
+        filtering = false;
+        Filter();
+        if (shown.Count > 0)
+            list.ScrollIntoView(shown[0]);
+    }
+
+    static string Clock(long ms)
+    {
+        var time = TimeSpan.FromMilliseconds(Math.Max(0, ms));
+        return time.ToString(time.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss");
+    }
+
+    static void UpdateSeek()
+    {
+        bool visible = !wide && current != null && current.Kind != 0 && screen.Visibility == Visibility.Visible && libvlc_media_player_is_seekable(p) != 0 && libvlc_media_player_get_length(p) > 0;
+        Get<DockPanel>("timeline").Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        if (!visible)
+            return;
+        var seek = Get<Slider>("seek");
+        long length = libvlc_media_player_get_length(p);
+        if (length <= 0)
+            return;
+        syncing = true;
+        seek.Maximum = length;
+        if (!seek.IsMouseCaptureWithin)
+            seek.Value = libvlc_media_player_get_time(p);
+        syncing = false;
+        T("elapsed").Text = Clock((long)seek.Value);
+        T("duration").Text = Clock(length);
+    }
+
     static T Get<T>(string name)
         where T : class
     {
@@ -124,6 +292,7 @@ class OpenIPTV
     static void SelectTab(int index)
     {
         tab = index;
+        folder = null;
         selectedGroup = null;
         filtering = true;
         search.Clear();
@@ -145,8 +314,10 @@ class OpenIPTV
     {
         if (station == null)
             return;
+        if (!station.Playable)
+            return;
         station.Star = !station.Star;
-        Save();
+        SaveStars();
         Filter();
     }
 
@@ -158,6 +329,19 @@ class OpenIPTV
     static int state = -1;
     static string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenIPTV", "channels.dat");
     static XmlSerializer xml = new XmlSerializer(typeof(List<Channel>));
+    static void SaveStars()
+    {
+        try
+        {
+            var data = Encoding.UTF8.GetBytes(string.Join("\n", all.Where(c => c.Star).Select(c => c.Url)));
+            File.WriteAllBytes(path + ".stars", ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser));
+        }
+        catch (IOException)
+        {
+            MessageBox.Show("Could not save favorites.");
+        }
+    }
+
     static void Save()
     {
         try
@@ -166,12 +350,25 @@ class OpenIPTV
             using (var s = new MemoryStream())
             {
                 using (var gz = new GZipStream(s, CompressionLevel.Fastest, true))
-                    xml.Serialize(gz, all);
+                using (var writer = new BinaryWriter(gz))
+                {
+                    writer.Write((byte)2);
+                    writer.Write(all.Count);
+                    foreach (var item in all)
+                    {
+                        writer.Write(item.Title);
+                        writer.Write(item.Group);
+                        writer.Write(item.Url);
+                        writer.Write(item.Star);
+                    }
+                }
+
                 File.WriteAllBytes(path + ".tmp", ProtectedData.Protect(s.ToArray(), null, DataProtectionScope.CurrentUser));
                 if (File.Exists(path))
                     File.Replace(path + ".tmp", path, null);
                 else
                     File.Move(path + ".tmp", path);
+                SaveStars();
             }
         }
         catch (Exception e)
@@ -182,12 +379,51 @@ class OpenIPTV
 
     static List<Channel> Load()
     {
+        var items = ReadLibrary();
+        if (File.Exists(path + ".stars"))
+        {
+            var data = ProtectedData.Unprotect(File.ReadAllBytes(path + ".stars"), null, DataProtectionScope.CurrentUser);
+            var favorites = new HashSet<string>(Encoding.UTF8.GetString(data).Split('\n'));
+            foreach (var item in items)
+                item.Star = favorites.Contains(item.Url);
+        }
+
+        return items;
+    }
+
+    static List<Channel> ReadLibrary()
+    {
         var data = ProtectedData.Unprotect(File.ReadAllBytes(path), null, DataProtectionScope.CurrentUser);
         using (Stream stream = new MemoryStream(data))
         {
             if (data.Length > 2 && data[0] == 31 && data[1] == 139)
                 using (var gz = new GZipStream(stream, CompressionMode.Decompress))
-                    return (List<Channel>)xml.Deserialize(gz);
+                {
+                    int version = gz.ReadByte();
+                    if (version != 2)
+                    {
+                        using (var original = new GZipStream(new MemoryStream(data), CompressionMode.Decompress))
+                            return (List<Channel>)xml.Deserialize(original);
+                    }
+
+                    using (var reader = new BinaryReader(gz))
+                    {
+                        int count = reader.ReadInt32();
+                        var items = new List<Channel>(count);
+                        var names = new Dictionary<string, string>();
+                        for (int i = 0; i < count; i++)
+                        {
+                            var title = reader.ReadString();
+                            var group = reader.ReadString();
+                            if (!names.ContainsKey(group))
+                                names.Add(group, group);
+                            items.Add(new Channel { Title = title, Group = names[group], Url = reader.ReadString(), Star = reader.ReadBoolean() });
+                        }
+
+                        return items;
+                    }
+                }
+
             return (List<Channel>)xml.Deserialize(stream);
         }
     }
@@ -213,7 +449,7 @@ class OpenIPTV
                 bytes += Encoding.UTF8.GetByteCount(raw) + 1;
                 if (watch.ElapsedMilliseconds > 450)
                 {
-                    progress.Report(string.Format("{0:N1} MB  ·  {1:N0} channels", bytes / 1000000.0, result.Count));
+                    progress.Report(string.Format("{0:N1} MB  ·  {1:N0} items", bytes / 1000000.0, result.Count));
                     watch.Restart();
                 }
 
@@ -237,7 +473,7 @@ class OpenIPTV
                     };
                 }
 
-                if (live && (line.Contains("/movie/") || line.Contains("/series/")) && !line.StartsWith("#"))
+                if (live && (line.IndexOf("/movie/", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("/series/", StringComparison.OrdinalIgnoreCase) >= 0 || moviePattern.IsMatch(line)) && !line.StartsWith("#"))
                 {
                     name = group = "";
                     continue;
@@ -282,8 +518,8 @@ class OpenIPTV
 
     static void Reset()
     {
-        groupNames = all.Select(c => c.Group).Distinct().OrderBy(x => x).ToArray();
-        SelectTab(0);
+        BuildShelves();
+        Switch(section);
     }
 
     static void Filter()
@@ -292,18 +528,38 @@ class OpenIPTV
             return;
         filtering = true;
         string q = search.Text.Trim();
-        var source = tab == 2 ? history : all;
-        shown = source.Where(c => (tab != 1 || c.Star) && (selectedGroup == null || c.Group == selectedGroup) && (q.Length == 0 || c.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || c.Group.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+        var source = tab == 2 ? history : tab == 1 ? all : shelves[section];
+        shown = folder != null ? folder.Children : source.Where(c => c.Kind == section && (tab != 1 || c.Star) && (selectedGroup == null || c.Group == selectedGroup) && (q.Length == 0 || c.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || c.Group.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
+        var seasons = Get<ComboBox>("season");
+        seasons.Visibility = folder == null || seasons.Items.Count < 3 ? Visibility.Collapsed : Visibility.Visible;
+        if (folder != null && seasons.SelectedIndex > 0)
+        {
+            int choice = int.Parse(((string)seasons.SelectedItem).Substring(7));
+            shown = shown.Where(item => item.Season == choice).ToList();
+        }
+
+        B("back").Visibility = folder == null ? Visibility.Collapsed : Visibility.Visible;
+        B("back").Content = "←  Back to series";
+        B("groupButton").Visibility = folder == null ? Visibility.Visible : Visibility.Collapsed;
+        T("hint").Text = new[]
+        {
+            "Search channels or groups",
+            "Search movies or groups",
+            "Search series or groups"
+        }[section];
         list.ItemsSource = shown;
         list.SelectedItem = current;
         T("hint").Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
         T("groupLabel").Text = selectedGroup ?? "All groups";
         B("erase").Visibility = search.Text.Length == 0 ? Visibility.Hidden : Visibility.Visible;
         B("reset").Visibility = selectedGroup != null || q != "" ? Visibility.Visible : Visibility.Hidden;
-        T("count").Text = shown.Count.ToString("N0") + (shown.Count == 1 ? " channel" : " channels");
-        T("library").Text = groupNames.Length.ToString("N0") + " groups in library";
+        string term = section == 0 ? "channel" : section == 1 ? "movie" : folder == null && tab == 0 ? "series" : "episode";
+        string plural = term == "series" ? term : term + "s";
+        T("count").Text = shown.Count.ToString("N0") + " " + (shown.Count == 1 ? term : plural);
+        T("library").Text = groupNames.Length.ToString("N0") + " groups";
         B("find").Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        T("empty").Text = shown.Count > 0 ? "" : all.Count == 0 ? "Add a playlist or a stream to get started." : q != "" || selectedGroup != null ? "No matching channels. Reset your filters to see more." : tab == 1 ? "Click the star next to a channel to save it here." : "Channels played during this session appear here.";
+        B("find").Content = "Search " + (folder != null ? "series" : plural) + "   Ctrl+F";
+        T("empty").Text = shown.Count > 0 ? "" : shelves[section].Count == 0 ? "Choose + Add and import a playlist that includes " + plural + "." : q != "" || selectedGroup != null ? "No matches. Reset your filters to see more." : tab == 1 ? "Select a star to save a favorite." : "Items played this session appear here.";
         var tabs = new[]
         {
             B("allTab"),
@@ -312,13 +568,16 @@ class OpenIPTV
         };
         for (int i = 0; i < tabs.Length; i++)
         {
-            tabs[i].Background = i == tab ? B("add").Background : System.Windows.Media.Brushes.Transparent;
-            tabs[i].Foreground = i == tab ? w.Background : w.Foreground;
+            tabs[i].Background = i == tab ? B("add").Background.Clone() : System.Windows.Media.Brushes.Transparent;
+            if (i == tab)
+                tabs[i].Background.Opacity = .14;
+            tabs[i].Foreground = i == tab ? B("add").Background : w.Foreground;
         }
 
         if (current == null && all.Count > 0)
         {
-            B("start").Content = shown.Count == 0 ? "Show all channels" : "Play first channel";
+            T("desc").Text = folder == null ? "Choose " + (section == 2 ? "a series" : section == 1 ? "a movie" : "a channel") + " from your library." : folder.Title;
+            B("start").Content = shelves[section].Count == 0 ? "Add playlist" : shown.Count == 0 ? "Reset filters" : !shown[0].Playable ? "Browse first series" : "Play first " + term;
         }
 
         B("fav").Content = current != null && current.Star ? "\ue735" : "\ue734";
@@ -335,7 +594,7 @@ class OpenIPTV
         screen.Visibility = Visibility.Collapsed;
         T("welcome").Text = label;
         T("desc").Text = message;
-        B("start").Content = current != null ? "Try again" : all.Count > 0 ? "Play first channel" : "Add channels";
+        B("start").Content = current != null ? "Try again" : all.Count > 0 ? "Play first channel" : "Add media";
         B("play").Content = "\ue768";
     }
 
@@ -343,6 +602,12 @@ class OpenIPTV
     {
         if (c == null)
             return;
+        if (!c.Playable)
+        {
+            OpenFolder(c);
+            return;
+        }
+
         current = c;
         filtering = true;
         list.SelectedItem = c;
@@ -351,7 +616,7 @@ class OpenIPTV
         filtering = false;
         B("fav").IsEnabled = true;
         B("fav").Content = c.Star ? "\ue735" : "\ue734";
-        T("title").Text = c.Title;
+        T("title").Text = c.Display;
         T("status").Text = "Connecting…";
         screen.Visibility = Visibility.Visible;
         libvlc_media_player_stop(p);
@@ -381,7 +646,7 @@ class OpenIPTV
     {
         if (current == null)
         {
-            if (all.Count == 0)
+            if (shelves[section].Count == 0)
                 Add();
             else
                 Step(1);
@@ -427,8 +692,9 @@ class OpenIPTV
             "Unavailable"
         }[s];
         B("play").Content = s == 3 ? "\ue769" : "\ue768";
-        if (s == 3 && !history.Contains(current))
+        if (s == 3 && (history.Count == 0 || history[0] != current))
         {
+            history.Remove(current);
             history.Insert(0, current);
             if (history.Count > 50)
                 history.RemoveAt(50);
@@ -439,7 +705,7 @@ class OpenIPTV
         if (s == 3)
             libvlc_audio_set_volume(p, (int)Get<Slider>("volume").Value);
         if (s >= 5)
-            Idle(s == 6 ? "Stream ended" : "Channel unavailable", "Try reconnecting or select another channel.");
+            Idle(s == 6 ? "Stream ended" : "Stream unavailable", "Try reconnecting or select another item.");
     }
 
     static List<Channel> Import(string src, bool file, bool live, IProgress<string> progress, CancellationToken cancel)
@@ -462,7 +728,7 @@ class OpenIPTV
     {
         var d = new Window
         {
-            Title = "Add channels",
+            Title = "Add media",
             Owner = w,
             Width = 480,
             Height = 425,
@@ -511,9 +777,9 @@ class OpenIPTV
         };
         var liveOnly = new CheckBox
         {
-            Content = "Skip movie and series folders",
+            Content = "Live TV only",
             Foreground = w.Foreground,
-            IsChecked = true,
+            IsChecked = false,
             Margin = new Thickness(0, 6, 0, 4)
         };
         var stop = new CancellationTokenSource();
@@ -523,11 +789,11 @@ class OpenIPTV
         };
         var go = new Button
         {
-            Content = "Add channels",
+            Content = "Add media",
             IsDefault = true,
             Style = (Style)w.Resources["accent"]
         };
-        box.Children.Add(new TextBlock { Text = "Add channels", FontSize = 22, Margin = new Thickness(0, 0, 0, 15) });
+        box.Children.Add(new TextBlock { Text = "Add media", FontSize = 22, Margin = new Thickness(0, 0, 0, 15) });
         foreach (var control in new FrameworkElement[]
         {
             type,
@@ -597,13 +863,13 @@ class OpenIPTV
                 if (!d.IsVisible)
                     return;
                 if (entries.Count == 0)
-                    throw new Exception("No supported channels found. Check the playlist or use Single stream URL.");
+                    throw new Exception("No supported items found. Check the playlist or use Single stream URL.");
                 var urls = new HashSet<string>(all.Select(c => c.Url));
                 var fresh = entries.Where(c => urls.Add(c.Url)).ToList();
                 if (fresh.Count == 0)
-                    throw new Exception("These channels are already in your library.");
+                    throw new Exception("These items are already in your library.");
                 all.AddRange(fresh);
-                note.Text = "Saving channels…";
+                note.Text = "Saving library…";
                 d.Closing += (o, e) =>
                 {
                     if (!go.IsEnabled)
@@ -611,9 +877,16 @@ class OpenIPTV
                 };
                 await Task.Run(() => Save());
                 Reset();
+                Switch(fresh[0].Kind);
                 go.IsEnabled = true;
                 d.Close();
-                if (current == null || mode == 1)
+                if (current == null && fresh[0].Kind != 0)
+                {
+                    Idle("Ready to watch", "Choose a title.");
+                    Filter();
+                }
+
+                if ((current == null && fresh[0].Kind == 0) || mode == 1)
                     Play(fresh[0]);
             }
             catch (Exception ex)
@@ -682,9 +955,44 @@ class OpenIPTV
 
             Reset();
             if (all.Count > 0)
+            {
                 Idle("Ready to watch", "Choose a channel from your library.");
+                if (shelves[0].Count == 0)
+                    Switch(shelves[1].Count > 0 ? 1 : 2);
+            }
+
+            Get<ComboBox>("season").SelectionChanged += delegate
+            {
+                if (!filtering && folder != null)
+                    Filter();
+            };
+            B("live").Click += delegate
+            {
+                Switch(0);
+            };
+            B("movies").Click += delegate
+            {
+                Switch(1);
+            };
+            B("series").Click += delegate
+            {
+                Switch(2);
+            };
+            B("back").Click += delegate
+            {
+                var old = folder;
+                OpenFolder(null);
+                if (old != null && shown.Contains(old))
+                    list.ScrollIntoView(old);
+            };
+            Get<Slider>("seek").ValueChanged += (o, e) =>
+            {
+                if (!syncing && current != null && current.Kind != 0)
+                    libvlc_media_player_set_time(p, (long)e.NewValue);
+            };
             search.TextChanged += delegate
             {
+                folder = null;
                 Filter();
             };
             B("groupButton").Click += delegate
@@ -778,6 +1086,8 @@ class OpenIPTV
             {
                 if (current != null)
                     Play(current);
+                else if (shelves[section].Count == 0)
+                    Add();
                 else if (all.Count > 0 && shown.Count == 0)
                     SelectTab(0);
                 else
@@ -799,7 +1109,7 @@ class OpenIPTV
                 menu.IsOpen = true;
                 clear.Click += delegate
                 {
-                    if (MessageBox.Show(w, "Remove all saved channels and favorites?", "Clear library", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+                    if (MessageBox.Show(w, "Remove all saved media and favorites?", "Clear library", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
                     {
                         libvlc_media_player_stop(p);
                         current = null;
@@ -808,7 +1118,7 @@ class OpenIPTV
                         Save();
                         Reset();
                         Idle("Watch live TV", "Open an M3U playlist or enter a stream URL.");
-                        T("title").Text = "No channel selected";
+                        T("title").Text = "Nothing playing";
                         T("status").Text = "";
                     }
                 };
@@ -827,7 +1137,9 @@ class OpenIPTV
             };
             w.PreviewKeyDown += (o, e) =>
             {
-                if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+                if (e.Key == Key.Escape && !wide && folder != null)
+                    OpenFolder(null);
+                else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
                     FindChannel();
                 else if (e.Key == Key.Escape && search.IsKeyboardFocused)
                     search.Clear();
@@ -853,6 +1165,7 @@ class OpenIPTV
             timer.Tick += delegate
             {
                 Tick();
+                UpdateSeek();
                 B("mute").Content = libvlc_audio_get_mute(p) == 1 ? "\ue74f" : "\ue767";
             };
             w.Loaded += delegate
