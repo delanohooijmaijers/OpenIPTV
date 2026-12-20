@@ -633,6 +633,8 @@ partial class OpenIPTV
             return;
         }
 
+        CloseTracks();
+        T("wideStatus").Text = "";
         StartTracking(c);
         if (section == 2 && c.Show != null && c != pick)
         {
@@ -716,6 +718,7 @@ partial class OpenIPTV
         if (!wide && screen.Visibility != Visibility.Visible)
             return;
         ShowGrid(false);
+        CloseTracks();
         wide = !wide;
         if (wide)
             before = w.WindowState;
@@ -723,6 +726,11 @@ partial class OpenIPTV
         w.WindowStyle = wide ? WindowStyle.None : WindowStyle.SingleBorderWindow;
         Get<Border>("rail").Visibility = Get<Border>("bar").Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
         w.WindowState = wide ? WindowState.Maximized : before;
+        if (wide)
+        {
+            cursor = System.Windows.Forms.Cursor.Position;
+            w.Dispatcher.InvokeAsync(RevealTransport, DispatcherPriority.Loaded);
+        }
     }
 
     static void Tick()
@@ -1019,6 +1027,7 @@ partial class OpenIPTV
             {
                 Full();
             };
+            InitTracks();
             InitGallery();
             InitProgress();
             var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HarborIPTV", "channels.dat");
@@ -1257,7 +1266,9 @@ partial class OpenIPTV
             };
             w.PreviewKeyDown += (o, e) =>
             {
-                if (e.Key == Key.Escape && queued != null)
+                if (VideoActive && Keyboard.Modifiers == ModifierKeys.None && (wide || !(Keyboard.FocusedElement is TextBox)) && (e.Key == Key.A || e.Key == Key.S))
+                    OpenTracks(e.Key == Key.S);
+                else if (e.Key == Key.Escape && queued != null)
                     CancelCountdown();
                 else if (e.Key == Key.Escape && !wide && section != 0 && !browsing)
                     ReturnToGallery();

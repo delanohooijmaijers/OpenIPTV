@@ -226,6 +226,8 @@
             <Button Name="next" Style="{StaticResource icon}" Content="" ToolTip="Next item"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Name="normalAudio" Visibility="Collapsed" Padding="9,7" Margin="0,0,6,0" ToolTip="Audio languages (A)">Audio</Button>
+            <Button Name="normalSubs" Visibility="Collapsed" Padding="9,7" ToolTip="Subtitle languages (S)">Subtitles</Button>
             <Button Name="fav" Style="{StaticResource icon}" Content="" ToolTip="Toggle favorite"/>
             <Button Name="mute" Style="{StaticResource icon}" Content="" ToolTip="Mute"/>
             <Slider Name="volume" Width="85" VerticalAlignment="Center" Value="75" Maximum="100" IsMoveToPointEnabled="True"/>
@@ -243,6 +245,20 @@
         <Slider Name="seek" Maximum="1" IsMoveToPointEnabled="True"/>
       </DockPanel>
       <Grid>
+        <Popup Name="transport" Placement="Center" PlacementTarget="{Binding ElementName=player}" StaysOpen="True" AllowsTransparency="True" Focusable="False">
+          <Border CornerRadius="14" Background="#F2101424" BorderBrush="#40516B" BorderThickness="1" Padding="12,7">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Name="widePlay" Style="{StaticResource icon}" Content="&#xE768;" ToolTip="Play or pause (Space)"/>
+                <Button Name="wideMute" Style="{StaticResource icon}" Content="&#xE767;" ToolTip="Mute or unmute"/>
+                <Button Name="wideAudio" Margin="8,0,6,0" ToolTip="Audio languages (A)">Audio</Button>
+                <Button Name="wideSubs" Margin="0,0,8,0" ToolTip="Subtitle languages (S)">Subtitles</Button>
+                <Button Name="wideExit" Style="{StaticResource icon}" Content="&#xE73F;" ToolTip="Exit fullscreen (Esc)"/>
+              </StackPanel>
+              <TextBlock Name="wideStatus" HorizontalAlignment="Center" Foreground="#72ebd1" MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="13"/>
+            </StackPanel>
+          </Border>
+        </Popup>
         <Grid Name="player" Background="Black" ClipToBounds="True">
         <Viewbox Stretch="UniformToFill">
           <Canvas Width="1000" Height="700">

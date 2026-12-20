@@ -2,6 +2,6 @@
 $dir = Join-Path $env:windir "Microsoft.NET\Framework64\v4.0.30319"
 Push-Location $PSScriptRoot
 try {
-    & "$dir\csc.exe" /nologo /target:winexe /platform:x64 /resource:main.xaml /out:OpenIPTV.exe "/lib:$dir\WPF" /r:System.Security.dll,System.Windows.Forms.dll,System.Drawing.dll,PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,WindowsFormsIntegration.dll,System.Xaml.dll,System.Web.dll,System.Web.Extensions.dll app.cs gallery.cs metadata.cs watching.cs
+    & "$dir\csc.exe" /nologo /target:winexe /platform:x64 /resource:main.xaml /out:OpenIPTV.exe "/lib:$dir\WPF" /r:System.Security.dll,System.Windows.Forms.dll,System.Drawing.dll,PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,WindowsFormsIntegration.dll,System.Xaml.dll,System.Web.dll,System.Web.Extensions.dll app.cs gallery.cs metadata.cs watching.cs tracks.cs
     if ($LASTEXITCODE) {throw "OpenIPTV build failed"}
 } finally {Pop-Location}

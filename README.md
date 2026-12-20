@@ -31,6 +31,12 @@ For seekable on-demand titles, the player saves progress about every five second
 
 At the end of a grouped episode, the next episode starts automatically after five seconds, including across seasons. Select **Play now** to skip the countdown or **Cancel** to keep the next episode for later. Esc also cancels. To disable autoplay, open the gear menu and uncheck **Autoplay next episode**. The player stops after the last episode.
 
+## Audio and subtitles
+
+While a video is playing, select **Audio** or **Subtitles** on the playback bar. A check mark identifies the current track. Choose **Off** in the subtitle menu to hide captions. Language names and available tracks depend on the stream. The player does not download additional subtitles.
+
+In fullscreen, move the mouse to reveal the floating playback controls. They hide after three seconds of inactivity. You can also press **A** or **S** to open the corresponding menu while watching. Track choices apply to the current video.
+
 ## Navigation
 
 | Action | Control |
@@ -40,6 +46,7 @@ At the end of a grouped episode, the next episode starts automatically after fiv
 | Clear filters | **Reset** or select a tab |
 | Save a favorite | Click a star in the list or next to the volume control |
 | Revisit channels | **Recent** shows up to 50 distinct channels from this session |
+| Audio or subtitle menu | A for audio, S for subtitles |
 | Enter or exit full screen | F11 or double-click the video |
 | Full-screen controls | Space to pause or resume, Up and Down to change channels, Esc to exit |
 | Remove all channels | Gear menu → **Clear library** |
