@@ -48,7 +48,7 @@ partial class OpenIPTV
         };
         B("returnGrid").Click += delegate
         {
-            ShowGrid(true);
+            ReturnToGallery();
         };
         B("resumeVideo").Click += delegate
         {
@@ -81,6 +81,39 @@ partial class OpenIPTV
             B("clear").IsEnabled = true;
         };
         B("clear").IsEnabled = false;
+    }
+
+    static void ReturnToGallery()
+    {
+        Checkpoint();
+        if (tab == 3)
+        {
+            Filter();
+            return;
+        }
+
+        ShowGrid(true);
+        if (current != null && current.Kind == section && shown.Contains(current))
+        {
+            if (folder != null && current.Show == folder && current.Season != 0)
+            {
+                int index = shown.IndexOf(current);
+                if (index / Capacity != page)
+                {
+                    page = index / Capacity;
+                    RenderPage();
+                }
+            }
+
+            foreach (Button item in Get<WrapPanel>("tiles").Children)
+            {
+                if (item.Tag != current)
+                    continue;
+                Choose(item);
+                item.BringIntoView();
+                break;
+            }
+        }
     }
 
     static void ChangePage(int step)
@@ -149,7 +182,7 @@ partial class OpenIPTV
         var tiles = Get<WrapPanel>("tiles");
         tiles.Children.Clear();
         T("galleryEmpty").Text = shown.Count == 0 ? T("empty").Text : "";
-        T("heading").Text = folder != null ? ShortTitle(folder.Title) : selectedGroup ?? (section == 1 ? "Movies" : "Series");
+        T("heading").Text = tab == 3 ? "Continue Watching" : folder != null ? ShortTitle(folder.Title) : selectedGroup ?? (section == 1 ? "Movies" : "Series");
         int pages = (shown.Count + Capacity - 1) / Capacity;
         page = Math.Max(0, Math.Min(page, pages - 1));
         T("pageText").Text = pages == 0 ? "" : string.Format("{0:N0} / {1:N0}", page + 1, pages);
@@ -161,7 +194,7 @@ partial class OpenIPTV
         Get<ScrollViewer>("scroller").ScrollToTop();
         if (tiles.Children.Count > 0)
         {
-            var first = tiles.Children.Cast<Button>().Take(folder != null ? 1 : 4).FirstOrDefault(btn =>
+            var first = tiles.Children.Cast<Button>().Take(folder != null || tab == 3 ? 1 : 4).FirstOrDefault(btn =>
             {
                 var data = Details((Channel)btn.Tag);
                 return data.Cover != "" && (section == 1 ? data.Rating != "" && data.Rating != "0" : data.Plot != "");
@@ -187,7 +220,7 @@ partial class OpenIPTV
 
     static Button Card(Channel c)
     {
-        string title = ShortTitle(c.Display);
+        string title = ShortTitle(tab == 3 && c.Show != null ? c.Show.Title : c.Display);
         var art = Details(c);
         var box = new StackPanel();
         var border = new Border
@@ -221,10 +254,11 @@ partial class OpenIPTV
             canvas.Children.Add(new TextBlock { Text = "S" + c.Season.ToString("00") + "  ·  E" + c.Number.ToString("00"), Margin = new Thickness(10), VerticalAlignment = VerticalAlignment.Bottom, FontWeight = FontWeights.Bold });
         }
 
+        AddProgress(canvas, c);
         border.Child = canvas;
         box.Children.Add(border);
         box.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 6, 3, 2) });
-        box.Children.Add(new TextBlock { Text = c.Playable ? c.Group : c.Children.Count + " episodes", Foreground = grey, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 3, 0) });
+        box.Children.Add(new TextBlock { Text = FindMark(c) != null ? MarkText(c) : c.Playable ? c.Group : c.Children.Count + " episodes", Foreground = grey, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 3, 0) });
         var button = new Button
         {
             Content = box,
@@ -267,9 +301,13 @@ partial class OpenIPTV
         foreach (Button item in Get<WrapPanel>("tiles").Children)
             ((Border)((StackPanel)item.Content).Children[0]).BorderBrush = item == tile ? mint : Brushes.Transparent;
         var data = Details(c);
-        T("pickName").Text = ShortTitle(c.Display);
+        T("pickName").Text = ShortTitle(tab == 3 && c.Show != null ? c.Show.Title : c.Display);
         B("watch").Visibility = Visibility.Visible;
         B("watch").Content = c.Playable ? (c == current && screen.Visibility == Visibility.Visible ? "Now playing" : "▶   Play") : "Browse episodes   →";
+        var mark = FindMark(c);
+        if (c.Playable && mark != null && mark.Position > 0 && !(current == c && screen.Visibility == Visibility.Visible))
+            B("watch").Content = "▶   Resume at " + Clock(mark.Position);
+        B("restart").Visibility = c.Playable && mark != null && mark.Position > 0 ? Visibility.Visible : Visibility.Collapsed;
         B("savePick").Visibility = c.Playable ? Visibility.Visible : Visibility.Collapsed;
         B("savePick").Content = c.Mark;
         Present(c, data);
@@ -301,6 +339,8 @@ partial class OpenIPTV
     static void Present(Channel c, Info data)
     {
         var facts = new List<string>();
+        if (FindMark(c) != null)
+            facts.Add(MarkText(c));
         if (!c.Playable)
         {
             int seasons = c.Children.Select(e => e.Season).Distinct().Count();

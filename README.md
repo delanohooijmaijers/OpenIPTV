@@ -23,6 +23,14 @@ If upgrading from 1.1, add your original playlist again to populate artwork. Exi
 
 OpenIPTV downloads posters from the artwork hosts supplied by the playlist or provider. The catalog cache (channels.dat.art) includes provider lookup URLs and is protected with Windows DPAPI. Clearing the library removes the cache. Use trusted providers and HTTPS whenever possible.
 
+## Continue Watching
+
+Open **Movies** or **Series** and select **Continue Watching**. The most recently watched titles appear first. Each show has one card with the current episode or the next episode in order. Select **Resume** to continue or **Start over** to replay a title. Opening a partially watched title from another view also resumes playback.
+
+For seekable on-demand titles, the player saves progress about every five seconds and when you pause, switch titles or close the window. Live TV is excluded. The player matches entries by stream URL, so changing providers or rotating stream links can break saved positions. Progress and the autoplay setting stay on this PC in the Windows account’s encrypted channels.dat.watch file. Clearing the library clears progress.
+
+At the end of a grouped episode, the next episode starts automatically after five seconds, including across seasons. Select **Play now** to skip the countdown or **Cancel** to keep the next episode for later. Esc also cancels. To disable autoplay, open the gear menu and uncheck **Autoplay next episode**. The player stops after the last episode.
+
 ## Navigation
 
 | Action | Control |

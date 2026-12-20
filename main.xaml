@@ -103,6 +103,7 @@
             <Button Name="stars" Padding="2,8">Favorites</Button>
             <Button Name="recent" Padding="2,8">Recent</Button>
           </UniformGrid>
+          <Button Name="continueTab" Visibility="Collapsed" Padding="6,8" Margin="0,0,0,9" Foreground="#72ebd1">Continue Watching</Button>
           <Button Name="groupButton" HorizontalContentAlignment="Stretch" ToolTip="Filter by group">
             <Grid Width="276">
               <TextBlock Name="groupLabel" Text="All groups" TextTrimming="CharacterEllipsis" Margin="0,0,20,0"/>
@@ -158,6 +159,7 @@
                 <Button Name="savePick" Style="{StaticResource icon}" DockPanel.Dock="Right" ToolTip="Toggle favorite" Margin="6,0,0,0"/>
                 <Button Name="watch" Style="{StaticResource accent}" Padding="8,11">Play</Button>
               </DockPanel>
+              <Button Name="restart" Visibility="Collapsed" Background="Transparent" Padding="0,6" Foreground="#abb7ce">Start over</Button>
               <Button Name="returnGrid" Margin="0,8,0,0" Visibility="Collapsed">Back to browse</Button>
             </StackPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -209,6 +211,13 @@
       </DockPanel>
     </Border>
     <DockPanel>
+      <Border Name="upNext" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="18,12" Background="#263552">
+        <DockPanel>
+          <Button Name="playNow" DockPanel.Dock="Right" Style="{StaticResource accent}">Play now</Button>
+          <Button Name="cancelNext" DockPanel.Dock="Right" Margin="0,0,10,0">Cancel</Button>
+          <TextBlock Name="upText" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+        </DockPanel>
+      </Border>
       <Border DockPanel.Dock="Bottom" Name="bar" Padding="18,14">
         <DockPanel>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">

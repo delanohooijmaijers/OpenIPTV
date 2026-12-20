@@ -21,6 +21,7 @@ using System.Xml.Serialization;
 public class Channel
 {
     internal OpenIPTV.Info Art;
+    internal Channel Show;
     public string Title { get; set; }
     public string Url { get; set; }
     public string Group { get; set; }
@@ -186,6 +187,7 @@ partial class OpenIPTV
 
             c.Season = IndexNumber(match);
             c.Number = IndexNumber(episodePattern.Match(c.Title));
+            c.Show = parent;
             parent.Children.Add(c);
         }
 
@@ -536,6 +538,7 @@ partial class OpenIPTV
     static void Reset()
     {
         BuildShelves();
+        LoadProgress();
         Switch(section);
     }
 
@@ -545,7 +548,7 @@ partial class OpenIPTV
             return;
         filtering = true;
         string q = search.Text.Trim();
-        var source = tab == 2 ? history : tab == 1 ? all : shelves[section];
+        var source = tab == 3 ? ContinueItems() : tab == 2 ? history : tab == 1 ? all : shelves[section];
         shown = folder != null ? folder.Children : source.Where(c => c.Kind == section && (tab != 1 || c.Star) && (selectedGroup == null || c.Group == selectedGroup) && (q.Length == 0 || c.Title.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0 || c.Group.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
         var seasons = Get<ComboBox>("season");
         seasons.Visibility = folder == null || seasons.Items.Count < 3 ? Visibility.Collapsed : Visibility.Visible;
@@ -555,6 +558,9 @@ partial class OpenIPTV
             shown = shown.Where(item => item.Season == choice).ToList();
         }
 
+        B("continueTab").Visibility = section == 0 ? Visibility.Collapsed : Visibility.Visible;
+        B("continueTab").Background = tab == 3 ? mint : B("groupButton").Background;
+        B("continueTab").Foreground = tab == 3 ? w.Background : mint;
         B("back").Visibility = folder == null ? Visibility.Collapsed : Visibility.Visible;
         B("back").Content = "←  Back to series";
         B("groupButton").Visibility = folder == null ? Visibility.Visible : Visibility.Collapsed;
@@ -576,7 +582,7 @@ partial class OpenIPTV
         T("library").Text = groupNames.Length.ToString("N0") + " groups";
         B("find").Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         B("find").Content = "Search " + (folder != null ? "series" : plural) + "   Ctrl+F";
-        T("empty").Text = shown.Count > 0 ? "" : shelves[section].Count == 0 ? "Choose + Add and import a playlist that includes " + plural + "." : q != "" || selectedGroup != null ? "No matches. Reset your filters to see more." : tab == 1 ? "Select a star to save a favorite." : "Items played this session appear here.";
+        T("empty").Text = shown.Count > 0 ? "" : shelves[section].Count == 0 ? "Choose + Add and import a playlist that includes " + plural + "." : q != "" || selectedGroup != null ? "No matches. Reset your filters to see more." : tab == 1 ? "Select a star to save a favorite." : tab == 3 ? "Watch part of a movie or episode to pick up where you left off." : "Items played this session appear here.";
         var tabs = new[]
         {
             B("allTab"),
@@ -627,6 +633,17 @@ partial class OpenIPTV
             return;
         }
 
+        StartTracking(c);
+        if (section == 2 && c.Show != null && c != pick)
+        {
+            pick = c;
+            T("pickName").Text = ShortTitle(c.Display);
+            Present(c, Details(c));
+            B("savePick").Content = c.Mark;
+            B("savePick").Visibility = Visibility.Visible;
+            B("restart").Visibility = Visibility.Collapsed;
+        }
+
         current = c;
         ShowGrid(false);
         filtering = true;
@@ -636,7 +653,7 @@ partial class OpenIPTV
         filtering = false;
         B("fav").IsEnabled = true;
         B("fav").Content = c.Star ? "\ue735" : "\ue734";
-        T("title").Text = c.Display;
+        T("title").Text = c.Show == null ? c.Display : ShortTitle(c.Show.Title) + " · " + c.Display;
         T("status").Text = "Connecting…";
         screen.Visibility = Visibility.Visible;
         libvlc_media_player_stop(p);
@@ -656,6 +673,15 @@ partial class OpenIPTV
 
     static void Step(int n)
     {
+        if (current != null && current.Show != null)
+        {
+            var sequence = current.Show.Children;
+            int dest = sequence.IndexOf(current) + n;
+            if (dest >= 0 && dest < sequence.Count)
+                Play(sequence[dest]);
+            return;
+        }
+
         if (shown.Count == 0)
             return;
         int i = shown.IndexOf(current);
@@ -670,6 +696,12 @@ partial class OpenIPTV
                 Add();
             else
                 Step(1);
+            return;
+        }
+
+        if (queued != null)
+        {
+            Play(queued);
             return;
         }
 
@@ -698,6 +730,7 @@ partial class OpenIPTV
         if (current == null || screen.Visibility != Visibility.Visible)
             return;
         int s = libvlc_media_player_get_state(p);
+        Track(s);
         if (s == state)
             return;
         state = s;
@@ -725,6 +758,12 @@ partial class OpenIPTV
 
         if (s == 3)
             libvlc_audio_set_volume(p, (int)Get<Slider>("volume").Value);
+        if (s == 6 && played && current.Kind != 0)
+        {
+            Completed();
+            return;
+        }
+
         if (s >= 5)
             Idle(s == 6 ? "Stream ended" : "Stream unavailable", "Try reconnecting or select another item.");
     }
@@ -981,6 +1020,7 @@ partial class OpenIPTV
                 Full();
             };
             InitGallery();
+            InitProgress();
             var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HarborIPTV", "channels.dat");
             if (File.Exists(path) || File.Exists(legacy))
                 try
@@ -1030,7 +1070,10 @@ partial class OpenIPTV
             Get<Slider>("seek").ValueChanged += (o, e) =>
             {
                 if (!syncing && current != null && current.Kind != 0)
+                {
+                    pendingSeek = 0;
                     libvlc_media_player_set_time(p, (long)e.NewValue);
+                }
             };
             search.TextChanged += delegate
             {
@@ -1126,6 +1169,18 @@ partial class OpenIPTV
             };
             B("start").Click += delegate
             {
+                if (queued != null)
+                {
+                    Play(queued);
+                    return;
+                }
+
+                if (state == 6 && current != null && Following(current) != null)
+                {
+                    Play(Following(current));
+                    return;
+                }
+
                 if (current != null)
                     Play(current);
                 else if (shelves[section].Count == 0)
@@ -1142,6 +1197,21 @@ partial class OpenIPTV
             B("clear").Click += delegate
             {
                 var menu = new ContextMenu();
+                var auto = new MenuItem
+                {
+                    Header = "Autoplay next episode",
+                    IsCheckable = true,
+                    IsChecked = autoplay
+                };
+                auto.Click += delegate
+                {
+                    autoplay = auto.IsChecked;
+                    if (!autoplay && queued != null)
+                        CancelCountdown();
+                    dirty = true;
+                    FlushProgress();
+                };
+                menu.Items.Add(auto);
                 var clear = new MenuItem
                 {
                     Header = "Clear library…"
@@ -1151,7 +1221,7 @@ partial class OpenIPTV
                 menu.IsOpen = true;
                 clear.Click += delegate
                 {
-                    if (MessageBox.Show(w, "Remove all saved media and favorites?", "Clear library", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+                    if (MessageBox.Show(w, "Remove all saved media, favorites and watch history?", "Clear library", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
                     {
                         libvlc_media_player_stop(p);
                         current = null;
@@ -1161,6 +1231,10 @@ partial class OpenIPTV
                         if (File.Exists(DetailsFile))
                             File.Delete(DetailsFile);
                         history.Clear();
+                        StopCountdown();
+                        marks.Clear();
+                        dirty = true;
+                        FlushProgress();
                         Save();
                         Reset();
                         Idle("Watch live TV", "Open an M3U playlist or enter a stream URL.");
@@ -1183,8 +1257,10 @@ partial class OpenIPTV
             };
             w.PreviewKeyDown += (o, e) =>
             {
-                if (e.Key == Key.Escape && !wide && section != 0 && !browsing)
-                    ShowGrid(true);
+                if (e.Key == Key.Escape && queued != null)
+                    CancelCountdown();
+                else if (e.Key == Key.Escape && !wide && section != 0 && !browsing)
+                    ReturnToGallery();
                 else if (e.Key == Key.Escape && !wide && folder != null)
                     OpenFolder(null);
                 else if (browsing && e.Key == Key.PageDown)
@@ -1216,6 +1292,7 @@ partial class OpenIPTV
             };
             timer.Tick += delegate
             {
+                Countdown();
                 Tick();
                 UpdateSeek();
                 B("mute").Content = libvlc_audio_get_mute(p) == 1 ? "\ue74f" : "\ue767";
