@@ -149,12 +149,20 @@ partial class OpenIPTV
                     return;
                 int error = subs ? libvlc_video_set_spu(p, id) : libvlc_audio_set_track(p, id);
                 string message = error == 0 ? (subs ? "Subtitles · " : "Audio · ") + label : "Could not switch tracks";
+                if (error == 0)
+                    message += RememberLanguage(subs, id, label);
                 T("status").Text = message;
                 T("wideStatus").Text = message;
                 if (wide)
                     RevealTransport();
             };
             menu.Items.Add(entry);
+        }
+
+        if (source.Kind != 0)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem { IsEnabled = false, Header = "Preferred · " + LanguageName(subs ? subtitleLanguage : audioLanguage) });
         }
 
         menu.Closed += delegate

@@ -35,7 +35,9 @@ At the end of a grouped episode, the next episode starts automatically after fiv
 
 While a video is playing, select **Audio** or **Subtitles** on the playback bar. A check mark identifies the current track. Choose **Off** in the subtitle menu to hide captions. Language names and available tracks depend on the stream. The player does not download additional subtitles.
 
-In fullscreen, move the mouse to reveal the floating playback controls. They hide after three seconds of inactivity. You can also press **A** or **S** to open the corresponding menu while watching. Track choices apply to the current video.
+In fullscreen, move the mouse to reveal the floating playback controls. They hide after three seconds of inactivity. You can also press **A** or **S** to open the corresponding menu while watching. For movies and episodes, choosing a labeled language saves it as your preference on this PC. Subtitle **Off** is remembered too. The player matches languages on each new title, including autoplay, even when the tracks change order. Live TV and unrecognized tracks do not change these preferences.
+
+Use the gear menu → **Playback languages** to select audio and subtitles independently. Choose **Stream default** to reset either preference for future playback. If a preferred track is missing, the player leaves default audio in place or switches subtitles off. It keeps both preferences for later titles. Language codes are stored in %LOCALAPPDATA%\OpenIPTV\languages.txt.
 
 ## Navigation
 

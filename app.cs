@@ -636,6 +636,7 @@ partial class OpenIPTV
         CloseTracks();
         T("wideStatus").Text = "";
         StartTracking(c);
+        ResetLanguages();
         if (section == 2 && c.Show != null && c != pick)
         {
             pick = c;
@@ -739,6 +740,7 @@ partial class OpenIPTV
             return;
         int s = libvlc_media_player_get_state(p);
         Track(s);
+        ApplyLanguages(s);
         if (s == state)
             return;
         state = s;
@@ -1028,6 +1030,7 @@ partial class OpenIPTV
                 Full();
             };
             InitTracks();
+            InitLanguages();
             InitGallery();
             InitProgress();
             var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HarborIPTV", "channels.dat");
@@ -1220,6 +1223,9 @@ partial class OpenIPTV
                     dirty = true;
                     FlushProgress();
                 };
+                var preferences = new MenuItem { Header = "Playback languages…" };
+                preferences.Click += delegate { LanguageSettings(); };
+                menu.Items.Add(preferences);
                 menu.Items.Add(auto);
                 var clear = new MenuItem
                 {
