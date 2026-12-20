@@ -15,6 +15,14 @@ Upgrading from 1.0? If your library only contains live channels, add the same pl
 
 OpenIPTV recognizes /movie/ and /series/ paths and common video file extensions. Series with season markers such as S01E02 are grouped by title and provider group. Choose a show, then select a season and episode. Press Esc to return to the series list. Unrecognized episode names may appear as standalone entries. The progress slider appears for on-demand video when VLC reports a duration and supports seeking.
 
+## Poster galleries
+
+Select **Movies** or **Series** to browse the poster grid. Select a cover to see the synopsis, genre, duration and rating when available. Choose **Play** or **Browse episodes**, or select the highlighted cover again. Use Page Up and Page Down to move between pages. Use **Now playing** to return to a video while browsing.
+
+If upgrading from 1.1, add your original playlist again to populate artwork. Existing streams are deduplicated. For M3U playlists the player reads tvg-logo and description attributes. Compatible get.php playlists also use the provider’s player_api.php catalog and on-demand movie details. Missing artwork falls back to a title card.
+
+OpenIPTV downloads posters from the artwork hosts supplied by the playlist or provider. The catalog cache (channels.dat.art) includes provider lookup URLs and is protected with Windows DPAPI. Clearing the library removes the cache. Use trusted providers and HTTPS whenever possible.
+
 ## Navigation
 
 | Action | Control |

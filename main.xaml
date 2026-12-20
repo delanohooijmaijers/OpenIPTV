@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" ?>
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenIPTV" Width="1220" Height="750" MinWidth="900" MinHeight="500" WindowStartupLocation="CenterScreen" Background="#101424" Foreground="#f6f9ff" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenIPTV" Width="1220" Height="750" MinWidth="900" MinHeight="610" WindowStartupLocation="CenterScreen" Background="#101424" Foreground="#f6f9ff" FontFamily="Segoe UI" FontSize="14">
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="Background" Value="#28324a"/>
@@ -152,6 +152,23 @@
           <TextBlock Name="library" Foreground="#adbcd5" VerticalAlignment="Center"/>
         </DockPanel>
         <Grid>
+          <DockPanel Name="details" Visibility="Collapsed">
+            <StackPanel DockPanel.Dock="Bottom">
+              <DockPanel Margin="0,10,0,0">
+                <Button Name="savePick" Style="{StaticResource icon}" DockPanel.Dock="Right" ToolTip="Toggle favorite" Margin="6,0,0,0"/>
+                <Button Name="watch" Style="{StaticResource accent}" Padding="8,11">Play</Button>
+              </DockPanel>
+              <Button Name="returnGrid" Margin="0,8,0,0" Visibility="Collapsed">Back to browse</Button>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="2,6,9,0">
+                <TextBlock Name="pickName" TextWrapping="Wrap" FontWeight="Bold" FontSize="23" LineHeight="28"/>
+                <TextBlock Name="pickFacts" TextWrapping="Wrap" Foreground="#72ebd1" Margin="0,8,0,0"/>
+                <TextBlock Name="pickGenre" Foreground="#abb7ce" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                <TextBlock Name="plot" Foreground="#e2e8f5" FontSize="14" TextWrapping="Wrap" LineHeight="21"/>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
           <ListBox Name="list" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling">
             <ListBox.ItemContainerStyle>
               <Style TargetType="ListBoxItem">
@@ -216,7 +233,8 @@
         <TextBlock Name="duration" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0"/>
         <Slider Name="seek" Maximum="1" IsMoveToPointEnabled="True"/>
       </DockPanel>
-      <Grid Background="Black" ClipToBounds="True">
+      <Grid>
+        <Grid Name="player" Background="Black" ClipToBounds="True">
         <Viewbox Stretch="UniformToFill">
           <Canvas Width="1000" Height="700">
             <Canvas.Background>
@@ -245,6 +263,24 @@
           <Button Name="find" HorizontalAlignment="Center" Background="#263151" Padding="16,8" Margin="0,10,0,0">Search channels   Ctrl+F</Button>
         </StackPanel>
         <Grid Name="screen" Visibility="Collapsed"/>
+        </Grid>
+        <DockPanel Name="gallery" Visibility="Collapsed" Background="#101424" Margin="20,16,12,0">
+          <DockPanel DockPanel.Dock="Top" Margin="7,0,14,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Name="resumeVideo" Margin="0,0,12,0" Visibility="Collapsed">Now playing</Button>
+              <Button Name="previousPage" Content="&#xE76B;" Style="{StaticResource icon}" ToolTip="Previous page"/>
+              <TextBlock Name="pageText" Foreground="#abb7ce" VerticalAlignment="Center" Margin="6,0"/>
+              <Button Name="nextPage" Content="&#xE76C;" Style="{StaticResource icon}" ToolTip="Next page"/>
+            </StackPanel>
+            <TextBlock Name="heading" FontSize="25" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Grid>
+            <TextBlock Name="galleryEmpty" TextAlignment="Center" VerticalAlignment="Center" Foreground="#abb7ce" TextWrapping="Wrap" Margin="30"/>
+            <ScrollViewer Name="scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <WrapPanel Name="tiles" VerticalAlignment="Top"/>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
       </Grid>
     </DockPanel>
   </DockPanel>

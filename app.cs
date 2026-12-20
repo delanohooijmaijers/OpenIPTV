@@ -20,6 +20,7 @@ using System.Xml.Serialization;
 
 public class Channel
 {
+    internal OpenIPTV.Info Art;
     public string Title { get; set; }
     public string Url { get; set; }
     public string Group { get; set; }
@@ -81,7 +82,7 @@ public class Channel
     }
 }
 
-class OpenIPTV
+partial class OpenIPTV
 {
     [DllImport("kernel32", CharSet = CharSet.Unicode)]
     static extern bool SetDllDirectory(string path);
@@ -214,6 +215,8 @@ class OpenIPTV
 
     static void OpenFolder(Channel c)
     {
+        if (c == null)
+            returning = folder;
         folder = c;
         var season = Get<ComboBox>("season");
         filtering = true;
@@ -224,7 +227,7 @@ class OpenIPTV
         season.SelectedIndex = c == null ? -1 : 0;
         filtering = false;
         Filter();
-        if (shown.Count > 0)
+        if (section == 0 && shown.Count > 0)
             list.ScrollIntoView(shown[0]);
     }
 
@@ -236,7 +239,7 @@ class OpenIPTV
 
     static void UpdateSeek()
     {
-        bool visible = !wide && current != null && current.Kind != 0 && screen.Visibility == Visibility.Visible && libvlc_media_player_is_seekable(p) != 0 && libvlc_media_player_get_length(p) > 0;
+        bool visible = !browsing && !wide && current != null && current.Kind != 0 && screen.Visibility == Visibility.Visible && libvlc_media_player_is_seekable(p) != 0 && libvlc_media_player_get_length(p) > 0;
         Get<DockPanel>("timeline").Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (!visible)
             return;
@@ -298,7 +301,7 @@ class OpenIPTV
         search.Clear();
         filtering = false;
         Filter();
-        if (shown.Count > 0)
+        if (section == 0 && shown.Count > 0)
             list.ScrollIntoView(shown[0]);
     }
 
@@ -441,6 +444,8 @@ class OpenIPTV
         var attr = new Regex("group-title=\"([^\"]*)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         var cache = new Dictionary<string, string>();
         string name = "", group = "", raw;
+        Info art = null;
+        var extra = new Regex(@"(tvg-logo|tvg-description|description)=""([^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         long bytes = 0;
         using (var reader = new StreamReader(stream, Encoding.UTF8, true, 65536))
             while ((raw = reader.ReadLine()) != null)
@@ -481,6 +486,17 @@ class OpenIPTV
 
                 if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
                 {
+                    art = null;
+                    foreach (Match value in extra.Matches(line))
+                    {
+                        if (art == null)
+                            art = new Info();
+                        if (value.Groups[1].Value.ToLowerInvariant() == "tvg-logo")
+                            art.Cover = value.Groups[2].Value;
+                        else
+                            art.Plot = Clean(value.Groups[2].Value);
+                    }
+
                     var m = attr.Match(line);
                     group = m.Groups[1].Value;
                     if (!cache.ContainsKey(group))
@@ -509,8 +525,9 @@ class OpenIPTV
                 if (!Web(line) && Web(source) && line.IndexOf(':') < 0 && Uri.TryCreate(new Uri(source), line, out u) && !line.Any(char.IsWhiteSpace))
                     line = u.AbsoluteUri;
                 if (Web(line))
-                    result.Add(new Channel { Url = line, Title = name.Length > 0 ? name : new Uri(line).Host, Group = group.Length > 0 ? group : "Other" });
+                    result.Add(new Channel { Art = art, Url = line, Title = name.Length > 0 ? name : new Uri(line).Host, Group = group.Length > 0 ? group : "Other" });
                 name = group = "";
+                art = null;
             }
 
         return result;
@@ -547,7 +564,7 @@ class OpenIPTV
             "Search movies or groups",
             "Search series or groups"
         }[section];
-        list.ItemsSource = shown;
+        list.ItemsSource = section == 0 ? shown : null;
         list.SelectedItem = current;
         T("hint").Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
         T("groupLabel").Text = selectedGroup ?? "All groups";
@@ -585,6 +602,7 @@ class OpenIPTV
         B("clear").Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         B("prev").IsEnabled = B("next").IsEnabled = shown.Count > 0;
         filtering = false;
+        Browse();
     }
 
     static void Idle(string label, string message)
@@ -596,6 +614,7 @@ class OpenIPTV
         T("desc").Text = message;
         B("start").Content = current != null ? "Try again" : all.Count > 0 ? "Play first channel" : "Add media";
         B("play").Content = "\ue768";
+        B("resumeVideo").Visibility = Visibility.Collapsed;
     }
 
     static void Play(Channel c)
@@ -609,6 +628,7 @@ class OpenIPTV
         }
 
         current = c;
+        ShowGrid(false);
         filtering = true;
         list.SelectedItem = c;
         if (list.SelectedItem != null)
@@ -663,6 +683,7 @@ class OpenIPTV
     {
         if (!wide && screen.Visibility != Visibility.Visible)
             return;
+        ShowGrid(false);
         wide = !wide;
         if (wide)
             before = w.WindowState;
@@ -698,7 +719,7 @@ class OpenIPTV
             history.Insert(0, current);
             if (history.Count > 50)
                 history.RemoveAt(50);
-            if (tab == 2)
+            if (tab == 2 && section == 0)
                 Filter();
         }
 
@@ -866,7 +887,7 @@ class OpenIPTV
                     throw new Exception("No supported items found. Check the playlist or use Single stream URL.");
                 var urls = new HashSet<string>(all.Select(c => c.Url));
                 var fresh = entries.Where(c => urls.Add(c.Url)).ToList();
-                if (fresh.Count == 0)
+                if (fresh.Count == 0 && live)
                     throw new Exception("These items are already in your library.");
                 all.AddRange(fresh);
                 note.Text = "Saving library…";
@@ -875,11 +896,32 @@ class OpenIPTV
                     if (!go.IsEnabled)
                         e.Cancel = true;
                 };
-                await Task.Run(() => Save());
+                await EnsureInfo();
+                if (!live && mode == 0)
+                    await FetchProvider(src, note);
+                bool hasProvider = Provider(src) != "";
+                foreach (var entry in entries)
+                {
+                    if (entry.Art == null || entry.Art.Cover == "" && entry.Art.Plot == "")
+                        continue;
+                    if (entry.Url.IndexOf("/series/", StringComparison.OrdinalIgnoreCase) < 0 || !hasProvider)
+                        metadata[entry.Url] = entry.Art;
+                    entry.Art = null;
+                }
+
+                note.Text = "Saving library…";
+                await Task.Run(() =>
+                {
+                    Save();
+                    SaveInfo();
+                });
                 Reset();
-                Switch(fresh[0].Kind);
+                if (fresh.Count > 0)
+                    Switch(fresh[0].Kind);
                 go.IsEnabled = true;
                 d.Close();
+                if (fresh.Count == 0)
+                    return;
                 if (current == null && fresh[0].Kind != 0)
                 {
                     Idle("Ready to watch", "Choose a title.");
@@ -918,6 +960,8 @@ class OpenIPTV
             groupQuery = Get<TextBox>("groupQuery");
             search = Get<TextBox>("search");
             screen = Get<Grid>("screen");
+            ServicePointManager.DefaultConnectionLimit = 10;
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             var host = new WindowsFormsHost();
             var panel = new System.Windows.Forms.Panel
             {
@@ -936,6 +980,7 @@ class OpenIPTV
             {
                 Full();
             };
+            InitGallery();
             var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HarborIPTV", "channels.dat");
             if (File.Exists(path) || File.Exists(legacy))
                 try
@@ -980,10 +1025,7 @@ class OpenIPTV
             };
             B("back").Click += delegate
             {
-                var old = folder;
                 OpenFolder(null);
-                if (old != null && shown.Contains(old))
-                    list.ScrollIntoView(old);
             };
             Get<Slider>("seek").ValueChanged += (o, e) =>
             {
@@ -1114,6 +1156,10 @@ class OpenIPTV
                         libvlc_media_player_stop(p);
                         current = null;
                         all.Clear();
+                        metadata.Clear();
+                        pictures.Clear();
+                        if (File.Exists(DetailsFile))
+                            File.Delete(DetailsFile);
                         history.Clear();
                         Save();
                         Reset();
@@ -1137,8 +1183,14 @@ class OpenIPTV
             };
             w.PreviewKeyDown += (o, e) =>
             {
-                if (e.Key == Key.Escape && !wide && folder != null)
+                if (e.Key == Key.Escape && !wide && section != 0 && !browsing)
+                    ShowGrid(true);
+                else if (e.Key == Key.Escape && !wide && folder != null)
                     OpenFolder(null);
+                else if (browsing && e.Key == Key.PageDown)
+                    ChangePage(1);
+                else if (browsing && e.Key == Key.PageUp)
+                    ChangePage(-1);
                 else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
                     FindChannel();
                 else if (e.Key == Key.Escape && search.IsKeyboardFocused)
