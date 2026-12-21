@@ -19,6 +19,12 @@ OpenIPTV recognizes /movie/ and /series/ paths and common video file extensions.
 
 Click the palette icon beside the gear in the lower left. Choose Aurora for violet and blue, Lagoon for teal and blue, or Sunset for peach and magenta. The theme changes immediately without restarting playback. Your selection is saved in %LOCALAPPDATA%\OpenIPTV\theme.txt.
 
+## Home
+
+Home opens with a featured title from your library. Use the row arrows to browse Continue Watching, recently added movies and series, and recommendations by genre. Choose a poster to play a movie, resume an episode, or open a show's episode list. Recommendations use library genres and prioritize genres from your watch history.
+
+New additions are ordered by import date. Existing items without a recorded date follow their playlist order. Libraries saved by this release use an updated format. Keep a backup of your library before switching back to an older release.
+
 ## Poster galleries
 
 Select **Movies** or **Series** to browse the poster grid. Select a cover to see the synopsis, genre, duration and rating when available. Choose **Play** or **Browse episodes**, or select the highlighted cover again. Use Page Up and Page Down to move between pages. Use **Now playing** to return to a video while browsing.

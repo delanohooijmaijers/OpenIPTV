@@ -127,16 +127,17 @@
         <StackPanel DockPanel.Dock="Top">
           <DockPanel Margin="0,0,0,21">
             <Button Name="add" DockPanel.Dock="Right" ToolTip="Add playlist or stream" Style="{StaticResource accent}" Padding="12,6">+  Add</Button>
-            <StackPanel Orientation="Horizontal">
-              <Path Fill="{DynamicResource Accent}" Stretch="Uniform" Width="33" Data="M0 6 Q0 0 6 0 H26 Q32 0 32 6 V20 Q32 26 26 26 H6 Q0 26 0 20 Z M12 6 V20 L23 13 Z"/>
-              <TextBlock Text="OpenIPTV" FontSize="23" FontWeight="Bold" Margin="10,0,0,0"/>
-            </StackPanel>
+            <Button Name="brand" Background="#F4F5FA" HorizontalAlignment="Left" Padding="6,3" ToolTip="OpenIPTV Home" AutomationProperties.Name="OpenIPTV Home">
+              <Image Name="brandLogo" Width="136" Height="36" Stretch="Uniform"/>
+            </Button>
           </DockPanel>
-          <Border Background="#55100F22" Padding="4" CornerRadius="14" Margin="0,0,0,12"><UniformGrid Columns="3">
+          <Border Background="#55100F22" Padding="4" CornerRadius="14" Margin="0,0,0,12"><UniformGrid Columns="4">
+            <Button Name="homeButton" FontWeight="SemiBold" Padding="0,10">Home</Button>
             <Button Name="live" FontWeight="SemiBold" Padding="0,10">Live TV</Button>
             <Button Name="movies" FontWeight="SemiBold" Padding="0,10">Movies</Button>
             <Button Name="series" FontWeight="SemiBold" Padding="0,10">Series</Button>
           </UniformGrid></Border>
+          <StackPanel Name="railFilters">
           <Border Background="#48100F22" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="12" Padding="10,1">
             <DockPanel>
               <TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#CDCBE5"></TextBlock>
@@ -196,13 +197,14 @@
             <Button Name="reset" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Padding="5,4" Background="Transparent">Reset</Button>
             <TextBlock Name="count" VerticalAlignment="Center" Foreground="#CDCBE5"/>
           </DockPanel>
+          </StackPanel>
         </StackPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
           <Button Name="clear" DockPanel.Dock="Right" ToolTip="Manage library" Style="{StaticResource icon}" Content=""/>
           <Button Name="appearance" DockPanel.Dock="Right" Style="{StaticResource icon}" ToolTip="Color theme" Content="&#xE790;"/>
           <TextBlock Name="library" Foreground="#CDCBE5" VerticalAlignment="Center"/>
         </DockPanel>
-        <Grid>
+        <Grid Name="railItems">
           <DockPanel Name="details" Visibility="Collapsed">
             <StackPanel DockPanel.Dock="Bottom">
               <DockPanel Margin="0,10,0,0">
@@ -423,6 +425,9 @@
             </ScrollViewer>
           </Grid>
         </DockPanel>
+        <ScrollViewer Name="homeView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Name="homeContent" Margin="4,0,14,10"/>
+        </ScrollViewer>
       </Grid>
     </DockPanel>
   </DockPanel>

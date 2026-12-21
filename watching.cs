@@ -259,6 +259,7 @@ partial class OpenIPTV
         FlushProgress();
         screen.Visibility = Visibility.Collapsed;
         B("resumeVideo").Visibility = Visibility.Collapsed;
+        if (homeActive) OpenHome();
         if (browsing && tab == 3)
             Filter();
         if (next == null || !autoplay)

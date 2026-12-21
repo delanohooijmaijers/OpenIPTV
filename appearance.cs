@@ -80,7 +80,7 @@ partial class OpenIPTV
         };
         for (int i = 0; i < 3; i++)
         {
-            if (section == i)
+            if (!homeActive && section == i)
                 B(primary[i]).Background = brush;
             if (tab == i)
             {
@@ -89,6 +89,7 @@ partial class OpenIPTV
             }
         }
 
+        if (homeActive) B("homeButton").Background = accentBrush;
         B("continueTab").Foreground = tab == 3 ? w.Background : brush;
         if (tab == 3)
             B("continueTab").Background = brush;

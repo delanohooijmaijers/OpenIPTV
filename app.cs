@@ -26,6 +26,7 @@ public class Channel
     public string Url { get; set; }
     public string Group { get; set; }
     public bool Star { get; set; }
+    [XmlIgnore] public long ImportedAt;
 
     [XmlIgnore]
     public int Kind;
@@ -188,6 +189,7 @@ partial class OpenIPTV
             c.Season = IndexNumber(match);
             c.Number = IndexNumber(episodePattern.Match(c.Title));
             c.Show = parent;
+            parent.ImportedAt = Math.Max(parent.ImportedAt, c.ImportedAt);
             parent.Children.Add(c);
         }
 
@@ -197,6 +199,7 @@ partial class OpenIPTV
 
     static void Switch(int index)
     {
+        LeaveHome();
         section = index;
         folder = null;
         groupNames = shelves[index].Select(c => c.Group).Distinct().OrderBy(x => x).ToArray();
@@ -357,7 +360,7 @@ partial class OpenIPTV
                 using (var gz = new GZipStream(s, CompressionLevel.Fastest, true))
                 using (var writer = new BinaryWriter(gz))
                 {
-                    writer.Write((byte)2);
+                    writer.Write((byte)3);
                     writer.Write(all.Count);
                     foreach (var item in all)
                     {
@@ -365,6 +368,7 @@ partial class OpenIPTV
                         writer.Write(item.Group);
                         writer.Write(item.Url);
                         writer.Write(item.Star);
+                        writer.Write(item.ImportedAt);
                     }
                 }
 
@@ -405,7 +409,7 @@ partial class OpenIPTV
                 using (var gz = new GZipStream(stream, CompressionMode.Decompress))
                 {
                     int version = gz.ReadByte();
-                    if (version != 2)
+                    if (version != 2 && version != 3)
                     {
                         using (var original = new GZipStream(new MemoryStream(data), CompressionMode.Decompress))
                             return (List<Channel>)xml.Deserialize(original);
@@ -422,7 +426,7 @@ partial class OpenIPTV
                             var group = reader.ReadString();
                             if (!names.ContainsKey(group))
                                 names.Add(group, group);
-                            items.Add(new Channel { Title = title, Group = names[group], Url = reader.ReadString(), Star = reader.ReadBoolean() });
+                            items.Add(new Channel { Title = title, Group = names[group], Url = reader.ReadString(), Star = reader.ReadBoolean(), ImportedAt = version == 3 ? reader.ReadInt64() : 0 });
                         }
 
                         return items;
@@ -633,6 +637,7 @@ partial class OpenIPTV
             return;
         }
 
+        if (homeActive) Switch(c.Kind);
         CloseTracks();
         T("wideStatus").Text = "";
         StartTracking(c);
@@ -719,6 +724,7 @@ partial class OpenIPTV
     {
         if (!wide && screen.Visibility != Visibility.Visible)
             return;
+        if (homeActive) Switch(current.Kind);
         ShowGrid(false);
         CloseTracks();
         wide = !wide;
@@ -942,6 +948,8 @@ partial class OpenIPTV
                 var fresh = entries.Where(c => urls.Add(c.Url)).ToList();
                 if (fresh.Count == 0 && live)
                     throw new Exception("These items are already in your library.");
+                long importedAt = DateTime.UtcNow.Ticks;
+                foreach (var item in fresh) item.ImportedAt = importedAt;
                 all.AddRange(fresh);
                 note.Text = "Saving library…";
                 d.Closing += (o, e) =>
@@ -1034,6 +1042,7 @@ partial class OpenIPTV
                 Full();
             };
             InitAppearance();
+            InitHome();
             InitTracks();
             InitLanguages();
             w.Closing += delegate
@@ -1060,6 +1069,7 @@ partial class OpenIPTV
                 }
 
             Reset();
+            w.Loaded += delegate { if (current == null) OpenHome(); };
             if (all.Count > 0)
             {
                 Idle("Ready to watch", "Choose a channel from your library.");
@@ -1271,6 +1281,7 @@ partial class OpenIPTV
                         Idle("Watch live TV", "Open an M3U playlist or enter a stream URL.");
                         T("title").Text = "Nothing playing";
                         T("status").Text = "";
+                        OpenHome();
                     }
                 };
             };
@@ -1301,7 +1312,7 @@ partial class OpenIPTV
                 else if (browsing && e.Key == Key.PageUp)
                     ChangePage(-1);
                 else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
-                    FindChannel();
+                    { if (homeActive) Switch(0); FindChannel(); }
                 else if (e.Key == Key.Escape && search.IsKeyboardFocused)
                     search.Clear();
                 else if (e.Key == Key.Enter && search.IsKeyboardFocused && shown.Count > 0)

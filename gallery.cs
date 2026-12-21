@@ -140,6 +140,7 @@ partial class OpenIPTV
 
     static async void Browse()
     {
+        if (homeActive) return;
         int ticket = ++generation;
         if (covers != null)
             covers.Cancel();
