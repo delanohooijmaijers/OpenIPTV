@@ -213,7 +213,7 @@ partial class OpenIPTV
         fade.GradientStops.Add(new GradientStop(Colors.White, .46));
         art.OpacityMask = fade;
         hero.Children.Add(art);
-        Poster(art, info.Cover, cancel);
+        QueuePoster(art, info.Cover, cancel);
         var shade = new LinearGradientBrush { StartPoint = new Point(0, .5), EndPoint = new Point(1, .5) };
         shade.GradientStops.Add(new GradientStop(Paint("#F3101123"), 0));
         shade.GradientStops.Add(new GradientStop(Paint("#F3101123"), .38));
@@ -296,7 +296,7 @@ partial class OpenIPTV
         });
         var poster = new Image { Stretch = Stretch.UniformToFill };
         imageBox.Children.Add(poster);
-        Poster(poster, Details(item.Show ?? item).Cover, cancel);
+        QueuePoster(poster, Details(item.Show ?? item).Cover, cancel);
         AddProgress(imageBox, item);
         card.Children.Add(imageBox);
         card.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 7, 0, 2) });

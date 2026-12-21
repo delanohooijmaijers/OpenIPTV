@@ -280,7 +280,7 @@ partial class OpenIPTV
             else
                 Choose(button);
         };
-        Poster(cover, art.Cover, covers.Token);
+        QueuePoster(cover, art.Cover, covers.Token);
         return button;
     }
 
@@ -337,7 +337,7 @@ partial class OpenIPTV
             Present(c, data);
             var image = (Image)((Grid)((Border)((StackPanel)tile.Content).Children[0]).Child).Children[1];
             if (image.Source == null && data.Cover != "")
-                Poster(image, data.Cover, covers.Token);
+                QueuePoster(image, data.Cover, covers.Token);
         }
     }
 

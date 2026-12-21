@@ -29,7 +29,7 @@ The screenshots use fictional titles and sample artwork.
 ## Get started
 
 1. Install [64-bit VLC 3](https://www.videolan.org/vlc/download-windows.html) in the default Program Files folder.
-2. Download **OpenIPTV.exe** from [Releases](https://github.com/delanohooijmaijers/OpenIPTV/releases/latest) and run it on 64-bit Windows with .NET Framework 4.8. The executable is unsigned.
+2. Download **OpenIPTV.exe** from [Releases](https://github.com/delanohooijmaijers/OpenIPTV/releases/latest) and run it on 64-bit Windows with .NET Framework 4.8. Releases built by GitHub Actions include a SHA-256 checksum and build provenance. See [release verification](SECURITY.md#release-verification).
 3. Choose **+ Add**. Open a local M3U or M3U8 playlist, paste a playlist URL, or choose **Single stream URL** for a direct channel.
 4. Choose **Live TV**, **Movies** or **Series** above the search box. No streams or subscriptions are included. Use sources you trust and have permission to access.
 
@@ -95,6 +95,8 @@ OpenIPTV stores channels and favorites in %LOCALAPPDATA%\OpenIPTV\channels.dat a
 
 Playlist and stream URLs can contain account credentials. Keep them out of issue reports and screenshots. Prefer HTTPS when your provider offers it.
 
+See the [security policy](SECURITY.md) for private vulnerability reporting, import limits, and details on artwork requests and local storage.
+
 ## Build from source
 
 On 64-bit Windows with .NET Framework 4.8, close the player and run the following in PowerShell in the repository directory.
@@ -102,6 +104,8 @@ On 64-bit Windows with .NET Framework 4.8, close the player and run the followin
     .\build.ps1
 
 The script uses the framework C# compiler, embeds the WPF interface from main.xaml and writes OpenIPTV.exe next to app.cs. VLC is needed at runtime and is distributed separately.
+
+Run `./tests/security.ps1` in PowerShell 7 to check the security limits without opening the player or contacting an IPTV provider.
 
 ## License
 

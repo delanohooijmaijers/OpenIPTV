@@ -86,8 +86,6 @@ public class Channel
 
 partial class OpenIPTV
 {
-    [DllImport("kernel32", CharSet = CharSet.Unicode)]
-    static extern bool SetDllDirectory(string path);
     [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
     static extern IntPtr libvlc_new(int n, IntPtr args);
     [DllImport("libvlc", CallingConvention = CallingConvention.Cdecl)]
@@ -453,8 +451,10 @@ partial class OpenIPTV
         Info art = null;
         var extra = new Regex(@"(tvg-logo|tvg-description|description)=""([^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         long bytes = 0;
-        using (var reader = new StreamReader(stream, Encoding.UTF8, true, 65536))
-            while ((raw = reader.ReadLine()) != null)
+        var lineBuffer = new StringBuilder();
+        int itemCount = 0;
+        using (var reader = new StreamReader(new LimitedInput(stream, MaxPlaylistBytes), Encoding.UTF8, true, 65536))
+            while ((raw = ReadPlaylistLine(reader, lineBuffer)) != null)
             {
                 cancel.ThrowIfCancellationRequested();
                 bytes += Encoding.UTF8.GetByteCount(raw) + 1;
@@ -467,6 +467,8 @@ partial class OpenIPTV
                 string line = raw.Trim();
                 if (line.Length == 0)
                     continue;
+                if (!line.StartsWith("#", StringComparison.Ordinal) && ++itemCount > MaxPlaylistItems)
+                    throw new InvalidDataException("Playlist exceeds the 800,000-item limit.");
                 if (result.Count == 0 && line.StartsWith("<"))
                     throw new Exception("The provider returned a web page. Check your link.");
                 if (line.StartsWith("#EXT-X-"))
@@ -637,6 +639,13 @@ partial class OpenIPTV
             return;
         }
 
+        bool advancing = queued != null;
+        if (advancing) StopCountdown();
+        if (!ConfirmCredentialTransport(w, new Uri(c.Url)))
+        {
+            if (advancing) Idle("Autoplay canceled", "The next episode is in Continue Watching.");
+            return;
+        }
         if (homeActive) Switch(c.Kind);
         CloseTracks();
         T("wideStatus").Text = "";
@@ -793,15 +802,35 @@ partial class OpenIPTV
         if (file)
             using (var f = File.OpenRead(src))
                 return Parse(f, src, live, progress, cancel);
-        var req = (HttpWebRequest)WebRequest.Create(src);
-        req.UserAgent = "OpenIPTV/1.0";
-        req.Timeout = 180000;
-        req.ReadWriteTimeout = 120000;
-        req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-        using (cancel.Register(req.Abort))
-        using (var response = req.GetResponse())
-        using (var stream = response.GetResponseStream())
-            return Parse(stream, src, live, progress, cancel);
+        var uri = new Uri(src);
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel))
+        {
+            timeout.CancelAfter(TimeSpan.FromMinutes(6));
+            for (int redirect = 0; redirect <= 4; redirect++)
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                var req = ProviderRequest(uri.AbsoluteUri, 90000);
+                using (timeout.Token.Register(req.Abort))
+                using (var response = (HttpWebResponse)req.GetResponse())
+                {
+                    if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400)
+                    {
+                        Uri next;
+                        if (!Uri.TryCreate(uri, response.Headers[HttpResponseHeader.Location] ?? "", out next) ||
+                            !Web(next.AbsoluteUri) || uri.Scheme == "https" && next.Scheme == "http" ||
+                            (HasCredentials(uri) || HasCredentials(next)) &&
+                            (!uri.Authority.Equals(next.Authority, StringComparison.OrdinalIgnoreCase) || next.Scheme != "https"))
+                            throw new InvalidDataException("Unsafe playlist redirect. Enter the final provider URL.");
+                        uri = next;
+                        continue;
+                    }
+                    CheckProviderResponse(response);
+                    using (var stream = response.GetResponseStream())
+                        return Parse(stream, uri.AbsoluteUri, live, progress, timeout.Token);
+                }
+            }
+        }
+        throw new InvalidDataException("Too many playlist redirects.");
     }
 
     static void Add()
@@ -919,6 +948,8 @@ partial class OpenIPTV
                     src = src.Replace(@"\&", "&");
                 if (mode != 2 && !Web(src))
                     throw new Exception("Enter a valid HTTP or HTTPS URL.");
+                if (mode != 2 && !ConfirmCredentialTransport(d, new Uri(src)))
+                    return;
                 liveOnly.IsEnabled = go.IsEnabled = type.IsEnabled = input.IsEnabled = browse.IsEnabled = false;
                 note.Text = "Waiting for playlist…";
                 bool live = liveOnly.IsChecked == true;
@@ -946,6 +977,8 @@ partial class OpenIPTV
                     throw new Exception("No supported items found. Check the playlist or use Single stream URL.");
                 var urls = new HashSet<string>(all.Select(c => c.Url));
                 var fresh = entries.Where(c => urls.Add(c.Url)).ToList();
+                if (all.Count + fresh.Count > MaxPlaylistItems)
+                    throw new InvalidDataException("The library can contain up to 800,000 items.");
                 if (fresh.Count == 0 && live)
                     throw new Exception("These items are already in your library.");
                 long importedAt = DateTime.UtcNow.Ticks;
@@ -959,7 +992,7 @@ partial class OpenIPTV
                 };
                 await EnsureInfo();
                 if (!live && mode == 0)
-                    await FetchProvider(src, note);
+                    await FetchProvider(src, note, stop.Token);
                 bool hasProvider = Provider(src) != "";
                 foreach (var entry in entries)
                 {
@@ -1008,7 +1041,7 @@ partial class OpenIPTV
     {
         try
         {
-            SetDllDirectory(@"C:\Program Files\VideoLAN\VLC");
+            LoadVlc();
             vlc = libvlc_new(0, IntPtr.Zero);
             if (vlc == IntPtr.Zero)
                 throw new Exception("Install 64-bit VLC 3 in Program Files.");
@@ -1022,7 +1055,7 @@ partial class OpenIPTV
             search = Get<TextBox>("search");
             screen = Get<Grid>("screen");
             ServicePointManager.DefaultConnectionLimit = 10;
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)0; // SystemDefault
             var host = new WindowsFormsHost();
             var panel = new System.Windows.Forms.Panel
             {

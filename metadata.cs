@@ -1,5 +1,8 @@
 ﻿using System;
 using System.IO;
+using System.Diagnostics;
+using System.Runtime.Serialization.Json;
+using System.Xml;
 using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
@@ -104,27 +107,20 @@ partial class OpenIPTV
         return WebUtility.HtmlDecode(Regex.Replace(text ?? "", "<[^>]+>", " ")).Trim();
     }
 
-    static byte[] Download(string url, int limit, int timeout)
+    static HttpWebRequest ProviderRequest(string url, int timeout)
     {
         var req = (HttpWebRequest)WebRequest.Create(url);
-        req.UserAgent = "OpenIPTV/1.2";
+        req.UserAgent = "OpenIPTV/1.9";
         req.Timeout = req.ReadWriteTimeout = timeout;
+        req.AllowAutoRedirect = false;
         req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
-        using (var response = req.GetResponse())
-        using (var input = response.GetResponseStream())
-        using (var output = new MemoryStream())
-        {
-            byte[] chunk = new byte[32768];
-            int n;
-            while ((n = input.Read(chunk, 0, chunk.Length)) > 0)
-            {
-                if (output.Length + n > limit)
-                    throw new IOException();
-                output.Write(chunk, 0, n);
-            }
+        return req;
+    }
 
-            return output.ToArray();
-        }
+    static void CheckProviderResponse(HttpWebResponse response)
+    {
+        if ((int)response.StatusCode < 200 || (int)response.StatusCode >= 300)
+            throw new InvalidDataException("The provider redirected the request. Use the final provider URL.");
     }
 
     static string Provider(string source)
@@ -141,56 +137,90 @@ partial class OpenIPTV
     }
 
     // Only the playlist's own API receives account parameters. Artwork requests are independent.
-    static Dictionary<string, Info> ReadProvider(string api, string json, bool series)
+    static Dictionary<string, Info> ReadProvider(string api, Stream stream, bool series, CancellationToken cancel)
     {
-        var results = new Dictionary<string, Info>(StringComparer.OrdinalIgnoreCase);
-        var decoder = new JavaScriptSerializer
+        var result = new Dictionary<string, Info>(StringComparer.OrdinalIgnoreCase);
+        var quotas = new XmlDictionaryReaderQuotas
         {
-            MaxJsonLength = 120000000
+            MaxDepth = 24, MaxStringContentLength = 16384, MaxArrayLength = 16384,
+            MaxBytesPerRead = 4096, MaxNameTableCharCount = 32768
         };
-        var host = new Uri(api).Authority;
-        foreach (var row in decoder.Deserialize<Dictionary<string, object>[]>(json))
+        var wanted = new HashSet<string> { series ? "name" : "stream_id", series ? "cover" : "stream_icon", "plot", "rating", "genre" };
+        using (var json = JsonReaderWriterFactory.CreateJsonReader(new LimitedInput(stream, MaxCatalogBytes), quotas))
         {
-            var id = Value(row, series ? "name" : "stream_id");
-            if (id.Length == 0)
-                continue;
-            string key = host + (series ? "/series/" : "/movie/") + id;
-            results[key] = new Info
+            json.MoveToContent();
+            if (json.GetAttribute("type") != "array") throw new InvalidDataException("Expected a provider catalog array.");
+            json.ReadStartElement();
+            int rows = 0;
+            while (json.MoveToContent() == XmlNodeType.Element)
             {
-                Cover = Value(row, series ? "cover" : "stream_icon"),
-                Plot = Clean(Value(row, "plot")),
-                Rating = Value(row, "rating"),
-                Genre = Value(row, "genre"),
-                Lookup = series ? "" : api + "&action=get_vod_info&vod_id=" + Uri.EscapeDataString(id)
-            };
+                cancel.ThrowIfCancellationRequested();
+                if (++rows > MaxCatalogItems) throw new InvalidDataException("Provider catalog exceeds the item limit.");
+                if (json.GetAttribute("type") != "object")
+                {
+                    json.Skip();
+                    continue;
+                }
+                var row = new Dictionary<string, object>();
+                json.ReadStartElement();
+                while (json.MoveToContent() == XmlNodeType.Element)
+                {
+                    string key = json.LocalName;
+                    string kind = json.GetAttribute("type");
+                    if (wanted.Contains(key) && (kind == "string" || kind == "number"))
+                        row[key] = json.ReadElementContentAsString();
+                    else
+                        json.Skip();
+                }
+                json.ReadEndElement();
+                string id = Value(row, series ? "name" : "stream_id");
+                if (id.Length == 0 || id.Length > 512 || (!series && !Regex.IsMatch(id, @"^\d{1,20}$"))) continue;
+                string prefix = new Uri(api).Authority + (series ? "/series/" : "/movie/");
+                result[prefix + id] = new Info
+                {
+                    Cover = Value(row, series ? "cover" : "stream_icon"),
+                    Plot = Clean(Value(row, "plot")),
+                    Rating = Value(row, "rating"),
+                    Genre = Value(row, "genre"),
+                    Lookup = series ? "" : api + "&action=get_vod_info&vod_id=" + id
+                };
+            }
+            json.ReadEndElement();
         }
-
-        return results;
+        return result;
     }
 
-    static async Task FetchProvider(string src, TextBlock note)
+    static async Task FetchProvider(string src, TextBlock note, CancellationToken cancel)
     {
         var api = Provider(src);
-        if (api == "")
-            return;
-        foreach (bool series in new[]
-        {
-            true,
-            false
-        }
-
-        )
+        if (api == "") return;
+        foreach (bool series in new[] { true, false })
         {
             note.Text = series ? "Loading series details…" : "Loading movie posters…";
             try
             {
-                var entries = await Task.Run(() => ReadProvider(api, Encoding.UTF8.GetString(Download(api + "&action=" + (series ? "get_series" : "get_vod_streams"), 110000000, 60000)), series));
-                foreach (var item in entries)
-                    metadata[item.Key] = item.Value;
+                var entries = await Task.Run(() =>
+                {
+                    using (var time = CancellationTokenSource.CreateLinkedTokenSource(cancel))
+                    {
+                        time.CancelAfter(TimeSpan.FromSeconds(75));
+                        var req = ProviderRequest(api + "&action=" + (series ? "get_series" : "get_vod_streams"), 60000);
+                        using (time.Token.Register(req.Abort))
+                        using (var response = (HttpWebResponse)req.GetResponse())
+                        using (var input = response.GetResponseStream())
+                        {
+                            CheckProviderResponse(response);
+                            return ReadProvider(api, input, series, time.Token);
+                        }
+                    }
+                }, cancel);
+                foreach (var item in entries) metadata[item.Key] = item.Value;
             }
-            catch (Exception)
-            { /* Keep M3U artwork when the optional catalog API is unavailable. */
-            }
+            catch (IOException) { Trace.TraceWarning("Optional provider catalog could not be read."); }
+            catch (InvalidDataException) { Trace.TraceWarning("Optional provider catalog exceeded its limits or redirected."); }
+            catch (XmlException) { Trace.TraceWarning("Optional provider catalog exceeded parsing limits or was malformed."); }
+            catch (WebException) { Trace.TraceWarning("Optional provider catalog download failed."); }
+            catch (OperationCanceledException) { Trace.TraceInformation("Optional provider catalog download stopped."); }
         }
     }
 
@@ -218,7 +248,17 @@ partial class OpenIPTV
     static void ReadPlot(Info info)
     {
         var decoder = new JavaScriptSerializer();
-        var response = decoder.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(Download(info.Lookup, 2000000, 9000)));
+        Dictionary<string, object> response;
+        var req = ProviderRequest(info.Lookup, 9000);
+        using (var timeout = new CancellationTokenSource(12000))
+        using (timeout.Token.Register(req.Abort))
+        using (var reply = (HttpWebResponse)req.GetResponse())
+        using (var stream = reply.GetResponseStream())
+        {
+            CheckProviderResponse(reply);
+            response = decoder.Deserialize<Dictionary<string, object>>(Encoding.UTF8.GetString(ReadBytes(stream, 2000000, timeout.Token)));
+        }
+        if (response == null) return;
         object raw;
         if (!response.TryGetValue("info", out raw))
             return;
@@ -232,61 +272,63 @@ partial class OpenIPTV
             info.Cover = Value(row, "movie_image");
     }
 
-    static SemaphoreSlim slots = new SemaphoreSlim(6);
-    static Dictionary<string, BitmapImage> pictures = new Dictionary<string, BitmapImage>();
-    static async void Poster(Image target, string url, CancellationToken cancel)
+    static readonly SemaphoreSlim slots = new SemaphoreSlim(4);
+    static readonly Dictionary<string, BitmapImage> pictures = new Dictionary<string, BitmapImage>();
+
+    static async Task Poster(Image target, string url, CancellationToken cancel)
     {
-        if (!Web(url))
-            return;
-        var uri = new Uri(url);
-        if (uri.Host == "image.tmdb.org" || uri.Host == "www.themoviedb.org")
-        {
-            if (uri.AbsolutePath.StartsWith("/t/p/"))
-                url = "https://image.tmdb.org/t/p/w342/" + uri.Segments.Last();
-        }
+        var uri = ArtworkUri(url);
+        if (uri == null) return;
+        if ((uri.Host == "image.tmdb.org" || uri.Host == "www.themoviedb.org") && uri.AbsolutePath.StartsWith("/t/p/"))
+            uri = new Uri("https://image.tmdb.org/t/p/w342/" + uri.Segments.Last());
 
+        string key = uri.AbsoluteUri;
         BitmapImage picture;
-        if (pictures.TryGetValue(url, out picture))
+        if (pictures.TryGetValue(key, out picture))
         {
-            target.Source = picture;
+            if (!cancel.IsCancellationRequested) target.Source = picture;
             return;
         }
-
         try
         {
             await slots.WaitAsync(cancel);
             try
             {
-                cancel.ThrowIfCancellationRequested();
-                picture = await Task.Run(() =>
+                if (!pictures.TryGetValue(key, out picture))
                 {
-                    var bytes = Download(url, 8000000, 8500);
-                    var img = new BitmapImage();
-                    using (var stream = new MemoryStream(bytes))
+                    picture = await Task.Run(() =>
                     {
-                        img.BeginInit();
-                        img.CacheOption = BitmapCacheOption.OnLoad;
-                        img.DecodePixelWidth = 342;
-                        img.StreamSource = stream;
-                        img.EndInit();
-                        img.Freeze();
-                    }
+                        var bytes = DownloadArtwork(uri, cancel);
+                        int width = ArtworkDecodeWidth(bytes);
+                        var image = new BitmapImage();
+                        using (var stream = new MemoryStream(bytes))
+                        {
+                            image.BeginInit();
+                            image.CacheOption = BitmapCacheOption.OnLoad;
+                            image.DecodePixelWidth = width;
+                            image.StreamSource = stream;
+                            image.EndInit();
+                            image.Freeze();
+                        }
+                        return image;
+                    }, cancel);
+                    if (pictures.Count >= 100) pictures.Remove(pictures.Keys.First());
+                    pictures[key] = picture;
+                }
+                if (!cancel.IsCancellationRequested) target.Source = picture;
+            }
+            finally { slots.Release(); }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error)
+        {
+            Trace.TraceInformation("Artwork unavailable ({0}).", error.GetType().Name);
+        }
+    }
 
-                    return img;
-                });
-                if (pictures.Count >= 160)
-                    pictures.Remove(pictures.Keys.First());
-                pictures[url] = picture;
-                if (!cancel.IsCancellationRequested)
-                    target.Source = picture;
-            }
-            finally
-            {
-                slots.Release();
-            }
-        }
-        catch (Exception)
-        { /* The typographic cover stays visible if artwork cannot load. */
-        }
+    // Artwork is optional. Poster handles expected failures and cancellation.
+    static void QueuePoster(Image target, string url, CancellationToken cancel)
+    {
+        Poster(target, url, cancel).ConfigureAwait(false);
     }
 }

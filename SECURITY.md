@@ -1,0 +1,24 @@
+# Security
+
+## Reporting a vulnerability
+
+Use [GitHub private vulnerability reporting](https://github.com/delanohooijmaijers/OpenIPTV/security/advisories/new). Include the affected OpenIPTV and VLC versions, the expected behavior, and a description using a synthetic fixture. Remove real provider URLs, credentials, library files, and watch history from the report.
+
+Security fixes are published in the latest [GitHub release](https://github.com/delanohooijmaijers/OpenIPTV/releases/latest).
+
+## Release verification
+
+GitHub Actions builds and tests the Windows executable, publishes its SHA-256 checksum in `SHA256SUMS.txt`, and attests the build output. The executable remains unsigned for Windows Authenticode. Verify the checksum against the file from the same release. If you have the GitHub CLI, you can also verify the GitHub Actions provenance.
+
+```powershell
+Get-FileHash .\OpenIPTV.exe -Algorithm SHA256
+gh attestation verify .\OpenIPTV.exe --repo delanohooijmaijers/OpenIPTV
+```
+
+## Network and local data
+
+- Artwork uses direct HTTPS connections to checked public addresses. Local and private addresses, alternate ports, redirects, and HTTP fallback are blocked. Artwork hosts still receive requests and can see your IP address. Unsupported or unavailable images use a title card.
+- OpenIPTV warns before importing or playing HTTP URLs with recognized credential patterns. Accepting the warning allows those HTTP requests for that provider until you close the app. VLC handles media playback and its redirects. Prefer a provider that offers HTTPS for both the playlist and its streams.
+- Playlist imports are limited to 300 MiB after decompression, 800,000 entries, and 16,384 characters per line. The merged library is capped at 800,000 entries. The optional provider catalog is streamed and limited to 64 MiB and 160,000 rows per request. Artwork is limited to 4 MiB and 4,096 pixels per axis, with a 12-megapixel cap. The player accepts PNG and JPEG artwork.
+- Windows DPAPI binds protected library files to the current account. Software running as that account can decrypt them. Subtitle downloads are stored as plaintext.
+- OpenIPTV uses the installed VLC engine to parse streams. Keep [64-bit VLC 3](https://www.videolan.org/vlc/download-windows.html) updated.
