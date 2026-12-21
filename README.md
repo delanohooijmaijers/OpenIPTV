@@ -33,11 +33,15 @@ At the end of a grouped episode, the next episode starts automatically after fiv
 
 ## Audio and subtitles
 
-While a video is playing, select **Audio** or **Subtitles** on the playback bar. A check mark identifies the current track. Choose **Off** in the subtitle menu to hide captions. Language names and available tracks depend on the stream. The player does not download additional subtitles.
+While a video is playing, select **Audio** or **Subtitles** on the playback bar. A check mark identifies the current track. Choose **Off** in the subtitle menu to hide captions. Language names and available tracks depend on the stream. For movies and numbered episodes, OpenIPTV checks for an embedded track in your preferred language first. If none is available, it can search online and load a matching SRT automatically. Choose a specific subtitle language under **Gear → Playback languages**. Automatic downloads are enabled by default and can be disabled there. **Off**, **Stream default** and live TV skip online searches.
+
+Cinemeta receives the cleaned title. The player checks the release year when present and skips ambiguous matches. The Stremio OpenSubtitles v3 service receives the matched IMDb ID and, for series, the season and episode numbers. The player filters language locally and downloads from Stremio subtitle hosts. IPTV account details and stream URLs are not used in the search. These third-party services can see your IP address and may be unavailable.
+
+Files are saved as plain text in %LOCALAPPDATA%\OpenIPTV\Subtitles and reused after title identification. They remain on disk when the library is cleared. Delete the SRT files with the player closed to remove cached downloads. If a lookup fails, use **Subtitles → Search online** to retry. Availability and timing depend on the title and release.
 
 In fullscreen, move the mouse to reveal the floating playback controls. They hide after three seconds of inactivity. You can also press **A** or **S** to open the corresponding menu while watching. For movies and episodes, choosing a labeled language saves it as your preference on this PC. Subtitle **Off** is remembered too. The player matches languages on each new title, including autoplay, even when the tracks change order. Live TV and unrecognized tracks do not change these preferences.
 
-Use the gear menu → **Playback languages** to select audio and subtitles independently. Choose **Stream default** to reset either preference for future playback. If a preferred track is missing, the player leaves default audio in place or switches subtitles off. It keeps both preferences for later titles. Language codes are stored in %LOCALAPPDATA%\OpenIPTV\languages.txt.
+Use the gear menu → **Playback languages** to select audio and subtitles independently. Choose **Stream default** to reset either preference for future playback. If a preferred track is missing, the player leaves default audio in place or uses the online subtitle fallback if enabled. It keeps both preferences for later titles. Language codes are stored in %LOCALAPPDATA%\OpenIPTV\languages.txt.
 
 ## Navigation
 

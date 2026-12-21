@@ -78,6 +78,7 @@ partial class OpenIPTV
             var saved = File.ReadAllLines(LanguageFile);
             if (saved.Length >= 2)
             {
+                onlineSubtitles = saved.Length < 3 || saved[2] != "disabled";
                 audioLanguage = Code(saved[0]);
                 subtitleLanguage = saved[1] == "off" ? "off" : Code(saved[1]);
             }
@@ -110,7 +111,7 @@ partial class OpenIPTV
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(LanguageFile));
-            File.WriteAllLines(LanguageFile, new[] { audioLanguage, subtitleLanguage });
+            File.WriteAllLines(LanguageFile, new[] { audioLanguage, subtitleLanguage, onlineSubtitles ? "enabled" : "disabled" });
             return true;
         }
         catch (IOException)
@@ -186,10 +187,13 @@ partial class OpenIPTV
         if (current == null || current.Kind == 0)
             return "";
         if (subs)
+        {
+            StopSearch();
             manualSubs = true;
+        }
         else
             manualAudio = true;
-        string code = ResolveLanguage(Languages(subs), id, label);
+        string code = subs && externalTracks.ContainsKey(id) ? externalTracks[id] : ResolveLanguage(Languages(subs), id, label);
         if (code == "")
             return " · This video only";
         if (subs)
@@ -201,6 +205,8 @@ partial class OpenIPTV
 
     static void ResetLanguages()
     {
+        StopSearch();
+        attempted = false;
         manualAudio = manualSubs = false;
         checks = 0;
         checkAt = DateTime.MinValue;
@@ -208,6 +214,8 @@ partial class OpenIPTV
 
     static void ApplyLanguage(bool subs, string desired)
     {
+        if (subs && attaching)
+            return;
         var options = Options(subs);
         if (options.Count == 0)
             return;
@@ -218,6 +226,8 @@ partial class OpenIPTV
             var map = Languages(subs);
             foreach (var pair in options)
             {
+                if (subs && externalTracks.ContainsKey(pair.Key))
+                    continue;
                 if (ResolveLanguage(map, pair.Key, pair.Value) != desired)
                     continue;
                 if (pair.Key == active)
@@ -225,6 +235,16 @@ partial class OpenIPTV
                 if (target == -1)
                     target = pair.Key;
             }
+        }
+
+        if (subs && target < 0 && desired != "off")
+        {
+            foreach (var pair in options)
+                if (externalTracks.ContainsKey(pair.Key) && externalTracks[pair.Key] == desired)
+                {
+                    target = pair.Key;
+                    break;
+                }
         }
 
         if (active == target)
@@ -246,6 +266,8 @@ partial class OpenIPTV
             ApplyLanguage(false, audioLanguage);
         if (!manualSubs && subtitleLanguage != "")
             ApplyLanguage(true, subtitleLanguage);
+        if (checks >= 4)
+            SearchSubtitles();
     }
 
     static ComboBox LanguageList(bool subs, string selected)
@@ -296,7 +318,15 @@ partial class OpenIPTV
         stack.Children.Add(audio);
         stack.Children.Add(new TextBlock { Text = "Preferred subtitles" });
         stack.Children.Add(subtitles);
-        stack.Children.Add(new TextBlock { Text = "If a language is unavailable, the player keeps the default audio or turns subtitles off.", TextWrapping = TextWrapping.Wrap, Foreground = grey });
+        var online = new CheckBox
+        {
+            Content = "Download missing subtitles automatically",
+            IsChecked = onlineSubtitles,
+            Foreground = w.Foreground,
+            Margin = new Thickness(0, 4, 0, 8)
+        };
+        stack.Children.Add(online);
+        stack.Children.Add(new TextBlock { Text = "If your chosen language is missing, Cinemeta looks up the title. OpenSubtitles via Stremio receives the title ID and episode numbers. Off and Stream default skip online searches.", TextWrapping = TextWrapping.Wrap, Foreground = grey });
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -321,6 +351,7 @@ partial class OpenIPTV
         stack.Children.Add(actions);
         save.Click += delegate
         {
+            onlineSubtitles = online.IsChecked == true;
             audioLanguage = (string)audio.SelectedValue ?? "";
             subtitleLanguage = (string)subtitles.SelectedValue ?? "";
             if (!SaveLanguages())

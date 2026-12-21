@@ -70,7 +70,7 @@ partial class OpenIPTV
                 node = item.Next;
                 if (item.Id < 0)
                     continue;
-                string label = TrackName(item.Name);
+                string label = subs && externalTracks.ContainsKey(item.Id) ? LanguageName(externalTracks[item.Id]) + " · OpenSubtitles" : TrackName(item.Name);
                 if (label.Length == 0)
                     label = (subs ? "Subtitle" : "Audio") + " track " + (result.Count + 1);
                 result.Add(new KeyValuePair<int, string>(item.Id, label));
@@ -163,6 +163,29 @@ partial class OpenIPTV
         {
             menu.Items.Add(new Separator());
             menu.Items.Add(new MenuItem { IsEnabled = false, Header = "Preferred · " + LanguageName(subs ? subtitleLanguage : audioLanguage) });
+        }
+
+        if (subs && source.Kind != 0 && onlineSubtitles && subtitleLanguage != "" && subtitleLanguage != "off")
+        {
+            if (subtitleNotice != "")
+                menu.Items.Add(new MenuItem { Header = subtitleNotice, IsEnabled = false });
+            if (!attaching && !Embedded(subtitleLanguage) && !externalTracks.ContainsValue(subtitleLanguage))
+            {
+                var retry = new MenuItem
+                {
+                    Header = "Search online for " + LanguageName(subtitleLanguage)
+                };
+                retry.Click += delegate
+                {
+                    if (current != source)
+                        return;
+                    StopSearch();
+                    attempted = false;
+                    manualSubs = false;
+                    SearchSubtitles();
+                };
+                menu.Items.Add(retry);
+            }
         }
 
         menu.Closed += delegate
