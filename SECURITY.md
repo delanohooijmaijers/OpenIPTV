@@ -15,6 +15,10 @@ Get-FileHash .\OpenIPTV.exe -Algorithm SHA256
 gh attestation verify .\OpenIPTV.exe --repo delanohooijmaijers/OpenIPTV
 ```
 
+## Windows SmartScreen
+
+Windows may display **Windows protected your PC** and **Unknown publisher** when you open the GitHub download. The release executable currently has no Windows Authenticode signature. The SHA-256 checksum and GitHub attestation verify the download and its build provenance. Windows uses a separate publisher signature and reputation check. See [Microsoft's SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+
 ## Network and local data
 
 - Artwork uses direct HTTPS connections to checked public addresses. Local and private addresses, alternate ports, redirects, and HTTP fallback are blocked. Artwork hosts still receive requests and can see your IP address. Unsupported or unavailable images use a title card.
