@@ -38,6 +38,7 @@ jobs:
         run: |
           ./build.ps1 -Version $env:PRODUCT_VERSION
           ./tests/security.ps1
+          ./tests/guide.ps1
           $metadata = (Get-Item OpenIPTV.exe).VersionInfo
           if ($metadata.ProductName -cne 'OpenIPTV' -or $metadata.ProductVersion -cne $env:PRODUCT_VERSION) {
             throw 'Unexpected Windows product metadata.'

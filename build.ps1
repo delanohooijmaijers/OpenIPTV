@@ -20,7 +20,7 @@ using System.Reflection;
 [assembly: AssemblyFileVersion("$numericVersion.0")]
 [assembly: AssemblyInformationalVersion("$numericVersion")]
 "@ | Set-Content -LiteralPath $versionSource -Encoding UTF8
-    & "$dir\csc.exe" /nologo /target:winexe /platform:x64 /resource:main.xaml /resource:logo.png /out:OpenIPTV.exe "/lib:$dir\WPF" /r:System.Security.dll,System.Windows.Forms.dll,System.Drawing.dll,PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,WindowsFormsIntegration.dll,System.Xaml.dll,System.Web.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll app.cs gallery.cs metadata.cs watching.cs tracks.cs languages.cs subtitles.cs appearance.cs home.cs security.cs $versionSource
+    & "$dir\csc.exe" /nologo /target:winexe /platform:x64 /resource:main.xaml /resource:logo.png /out:OpenIPTV.exe "/lib:$dir\WPF" /r:System.Security.dll,System.Windows.Forms.dll,System.Drawing.dll,PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,WindowsFormsIntegration.dll,System.Xaml.dll,System.Web.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll app.cs gallery.cs metadata.cs watching.cs tracks.cs languages.cs subtitles.cs appearance.cs home.cs security.cs guide.cs $versionSource
     if ($LASTEXITCODE) {throw "OpenIPTV build failed"}
 } finally {
     if (Test-Path -LiteralPath $versionSource) { Remove-Item -LiteralPath $versionSource }

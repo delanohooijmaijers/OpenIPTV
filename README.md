@@ -41,6 +41,14 @@ OpenIPTV recognizes /movie/ and /series/ paths and common video file extensions.
 
 Click the palette icon beside the gear in the lower left. Choose Aurora for violet and blue, Lagoon for teal and blue, or Sunset for peach and magenta. The theme changes immediately without restarting playback. Your selection is saved in %LOCALAPPDATA%\OpenIPTV\theme.txt.
 
+## Live TV guide
+
+Open **Live TV → TV guide** and load an XMLTV URL or a local XML or gzip-compressed file. Matched channels show **Now** and **Next** in the channel list. The next programme's start time uses your Windows time zone. The rows update automatically as programmes change.
+
+OpenIPTV matches the playlist's `tvg-id` to an XMLTV channel ID first. It then tries an unambiguous exact display name. If an older library has no matching guide IDs, add the same playlist again to pick up `tvg-id` and `tvg-name`. Existing channel entries and favorites are preserved when the stream URLs match.
+
+The schedule is cached locally across restarts. To refresh it, load the latest feed again. **Remove guide** clears the cached schedule. Guide source URLs are entered manually and are not saved with the schedule. The guide accepts XMLTV times with numeric UTC offsets or no time zone. With no time zone, UTC is used.
+
 ## Home
 
 Home opens with a featured title from your library. Use the row arrows to browse Continue Watching, recently added movies and series, and recommendations by genre. Choose a poster to play a movie, resume an episode, or open a show's episode list. Recommendations use library genres and prioritize genres from your watch history.

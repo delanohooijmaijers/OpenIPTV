@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.ComponentModel;
 using System.IO.Compression;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,7 +19,7 @@ using System.Windows.Threading;
 using System.Windows.Forms.Integration;
 using System.Xml.Serialization;
 
-public class Channel
+public class Channel : INotifyPropertyChanged
 {
     internal OpenIPTV.Info Art;
     internal Channel Show;
@@ -27,6 +28,25 @@ public class Channel
     public string Group { get; set; }
     public bool Star { get; set; }
     [XmlIgnore] public long ImportedAt;
+    [XmlIgnore] public string GuideId = "", GuideName = "";
+    public event PropertyChangedEventHandler PropertyChanged;
+    [XmlIgnore] public string NowPlaying { get; private set; }
+    [XmlIgnore] public string NextPlaying { get; private set; }
+
+    internal void UpdateGuide(string now, string next)
+    {
+        var changed = PropertyChanged;
+        if (now != NowPlaying)
+        {
+            NowPlaying = now;
+            if (changed != null) changed(this, new PropertyChangedEventArgs("NowPlaying"));
+        }
+        if (next != NextPlaying)
+        {
+            NextPlaying = next;
+            if (changed != null) changed(this, new PropertyChangedEventArgs("NextPlaying"));
+        }
+    }
 
     [XmlIgnore]
     public int Kind;
@@ -199,6 +219,8 @@ partial class OpenIPTV
     {
         LeaveHome();
         section = index;
+        B("tvGuide").Visibility = section == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshGuideRows();
         folder = null;
         groupNames = shelves[index].Select(c => c.Group).Distinct().OrderBy(x => x).ToArray();
         var buttons = new[]
@@ -358,7 +380,7 @@ partial class OpenIPTV
                 using (var gz = new GZipStream(s, CompressionLevel.Fastest, true))
                 using (var writer = new BinaryWriter(gz))
                 {
-                    writer.Write((byte)3);
+                    writer.Write((byte)4);
                     writer.Write(all.Count);
                     foreach (var item in all)
                     {
@@ -367,6 +389,8 @@ partial class OpenIPTV
                         writer.Write(item.Url);
                         writer.Write(item.Star);
                         writer.Write(item.ImportedAt);
+                        writer.Write(item.GuideId);
+                        writer.Write(item.GuideName);
                     }
                 }
 
@@ -407,7 +431,7 @@ partial class OpenIPTV
                 using (var gz = new GZipStream(stream, CompressionMode.Decompress))
                 {
                     int version = gz.ReadByte();
-                    if (version != 2 && version != 3)
+                    if (version != 2 && version != 3 && version != 4)
                     {
                         using (var original = new GZipStream(new MemoryStream(data), CompressionMode.Decompress))
                             return (List<Channel>)xml.Deserialize(original);
@@ -424,7 +448,14 @@ partial class OpenIPTV
                             var group = reader.ReadString();
                             if (!names.ContainsKey(group))
                                 names.Add(group, group);
-                            items.Add(new Channel { Title = title, Group = names[group], Url = reader.ReadString(), Star = reader.ReadBoolean(), ImportedAt = version == 3 ? reader.ReadInt64() : 0 });
+                            var item = new Channel { Title = title, Group = names[group], Url = reader.ReadString(), Star = reader.ReadBoolean() };
+                            if (version >= 3) item.ImportedAt = reader.ReadInt64();
+                            if (version >= 4)
+                            {
+                                item.GuideId = reader.ReadString();
+                                item.GuideName = reader.ReadString();
+                            }
+                            items.Add(item);
                         }
 
                         return items;
@@ -447,9 +478,9 @@ partial class OpenIPTV
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var attr = new Regex("group-title=\"([^\"]*)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         var cache = new Dictionary<string, string>();
-        string name = "", group = "", raw;
+        string name = "", group = "", guideId = "", guideName = "", raw;
         Info art = null;
-        var extra = new Regex(@"(tvg-logo|tvg-description|description)=""([^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        var extra = new Regex(@"(tvg-logo|tvg-description|description|tvg-id|tvg-name)=""([^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         long bytes = 0;
         var lineBuffer = new StringBuilder();
         int itemCount = 0;
@@ -489,17 +520,31 @@ partial class OpenIPTV
                 if (live && (line.IndexOf("/movie/", StringComparison.OrdinalIgnoreCase) >= 0 || line.IndexOf("/series/", StringComparison.OrdinalIgnoreCase) >= 0 || moviePattern.IsMatch(line)) && !line.StartsWith("#"))
                 {
                     name = group = "";
+                    guideId = guideName = "";
+                    art = null;
                     continue;
                 }
 
                 if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
                 {
                     art = null;
+                    guideId = guideName = "";
                     foreach (Match value in extra.Matches(line))
                     {
+                        string field = value.Groups[1].Value.ToLowerInvariant();
+                        if (field == "tvg-id" || field == "tvg-name")
+                        {
+                            string hint = WebUtility.HtmlDecode(value.Groups[2].Value).Trim();
+                            if (hint.Length <= 512)
+                            {
+                                if (field == "tvg-id") guideId = hint;
+                                else guideName = hint;
+                            }
+                            continue;
+                        }
                         if (art == null)
                             art = new Info();
-                        if (value.Groups[1].Value.ToLowerInvariant() == "tvg-logo")
+                        if (field == "tvg-logo")
                             art.Cover = value.Groups[2].Value;
                         else
                             art.Plot = Clean(value.Groups[2].Value);
@@ -533,8 +578,9 @@ partial class OpenIPTV
                 if (!Web(line) && Web(source) && line.IndexOf(':') < 0 && Uri.TryCreate(new Uri(source), line, out u) && !line.Any(char.IsWhiteSpace))
                     line = u.AbsoluteUri;
                 if (Web(line))
-                    result.Add(new Channel { Art = art, Url = line, Title = name.Length > 0 ? name : new Uri(line).Host, Group = group.Length > 0 ? group : "Other" });
+                    result.Add(new Channel { Art = art, Url = line, Title = name.Length > 0 ? name : new Uri(line).Host, Group = group.Length > 0 ? group : "Other", GuideId = guideId, GuideName = guideName });
                 name = group = "";
+                guideId = guideName = "";
                 art = null;
             }
 
@@ -544,6 +590,7 @@ partial class OpenIPTV
     static void Reset()
     {
         BuildShelves();
+        MatchGuide();
         LoadProgress();
         Switch(section);
     }
@@ -979,7 +1026,8 @@ partial class OpenIPTV
                 var fresh = entries.Where(c => urls.Add(c.Url)).ToList();
                 if (all.Count + fresh.Count > MaxPlaylistItems)
                     throw new InvalidDataException("The library can contain up to 800,000 items.");
-                if (fresh.Count == 0 && live)
+                bool guideIdsChanged = UpdateGuideIds(entries);
+                if (fresh.Count == 0 && live && !guideIdsChanged)
                     throw new Exception("These items are already in your library.");
                 long importedAt = DateTime.UtcNow.Ticks;
                 foreach (var item in fresh) item.ImportedAt = importedAt;
@@ -1076,6 +1124,7 @@ partial class OpenIPTV
             };
             InitAppearance();
             InitHome();
+            InitGuide();
             InitTracks();
             InitLanguages();
             w.Closing += delegate

@@ -195,6 +195,7 @@
           <ComboBox Name="season" Visibility="Collapsed" Margin="0,6,0,0" Padding="6"/>
           <DockPanel Margin="2,6,0,5">
             <Button Name="reset" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Padding="5,4" Background="Transparent">Reset</Button>
+            <Button Name="tvGuide" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Padding="8,4" Margin="4,0" ToolTip="Load or remove an XMLTV programme guide">TV guide</Button>
             <TextBlock Name="count" VerticalAlignment="Center" Foreground="#CDCBE5"/>
           </DockPanel>
           </StackPanel>
@@ -253,6 +254,16 @@
                   <StackPanel>
                     <TextBlock Text="{Binding Display}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="White" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding Subtitle}" Foreground="#CDCBE5" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding NowPlaying}" ToolTip="{Binding NowPlaying}" Foreground="#F6F4FF" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding NowPlaying}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                      </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding NextPlaying}" ToolTip="{Binding NextPlaying}" Foreground="#CDCBE5" FontSize="12" TextTrimming="CharacterEllipsis">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding NextPlaying}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                      </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                   </StackPanel>
                 </DockPanel>
               </DataTemplate>
