@@ -1257,7 +1257,12 @@ partial class OpenIPTV
                     Header = "Clear library…"
                 };
                 menu.Items.Add(clear);
+                menu.Items.Add(new Separator());
+                var about = new MenuItem { Header = "About OpenIPTV…" };
+                about.Click += delegate { ShowAbout(); };
+                menu.Items.Add(about);
                 menu.PlacementTarget = B("clear");
+                B("clear").ContextMenu = menu;
                 menu.IsOpen = true;
                 clear.Click += delegate
                 {

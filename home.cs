@@ -13,6 +13,53 @@ partial class OpenIPTV
     static bool homeActive;
     static CancellationTokenSource homeArt;
 
+    static void ShowAbout()
+    {
+        var dialog = new Window
+        {
+            Owner = w,
+            Title = "About OpenIPTV",
+            Width = 480,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Background = w.Background,
+            Foreground = w.Foreground,
+            FontFamily = w.FontFamily,
+            FontSize = w.FontSize,
+            Icon = w.Icon,
+            ShowInTaskbar = false
+        };
+        var content = new StackPanel { Margin = new Thickness(26) };
+        dialog.Content = content;
+        content.Children.Add(new TextBlock
+        {
+            Text = "About OpenIPTV",
+            FontSize = 25,
+            FontWeight = FontWeights.SemiBold
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = "Responsible use",
+            FontWeight = FontWeights.SemiBold,
+            Foreground = accentBrush,
+            Margin = new Thickness(0, 20, 0, 7)
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = "OpenIPTV is only a media player. It does not provide channels, streams, playlists, or subscriptions. Use it only to access content you have permission to watch. The OpenIPTV project does not condone copyright infringement or other abuse.",
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 21
+        });
+        var close = HomeButton("Close", true, dialog.Close);
+        close.IsDefault = true;
+        close.IsCancel = true;
+        close.HorizontalAlignment = HorizontalAlignment.Right;
+        close.Margin = new Thickness(0, 20, 0, 0);
+        content.Children.Add(close);
+        dialog.ShowDialog();
+    }
+
     static void InitHome()
     {
         using (var stream = typeof(OpenIPTV).Assembly.GetManifestResourceStream("logo.png"))
