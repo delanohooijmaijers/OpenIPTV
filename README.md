@@ -2,7 +2,23 @@
 
 A native Windows player for HTTP and HTTPS streams, M3U playlists and HLS. Search channels and groups while you watch, star a station directly in the list, or switch back to a recently played channel.
 
-![OpenIPTV with fictional sample channels](preview.png)
+![OpenIPTV Home with the featured banner and Continue Watching](preview.png)
+
+## Screenshots
+
+The screenshots use fictional titles and sample artwork.
+
+**Home and genre recommendations**
+
+![Recently Added Series and Recommendations by Genre on Home](docs/screenshots/home-discovery.png)
+
+**Movies**
+
+![The Movies gallery with posters, filters, and details for the selected title](docs/screenshots/movies.png)
+
+**Series**
+
+![The Series gallery with show artwork, progress, and a Browse episodes button](docs/screenshots/series.png)
 
 ## Get started
 
