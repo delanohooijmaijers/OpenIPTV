@@ -30,8 +30,8 @@ partial class OpenIPTV
         return Regex.Replace(name, @"^\[[^\]]{1,12}\]\s*", "").Trim();
     }
 
-    static readonly Brush mint = new SolidColorBrush(Color.FromRgb(114, 235, 209));
-    static readonly Brush grey = new SolidColorBrush(Color.FromRgb(171, 183, 206));
+    static readonly SolidColorBrush accentBrush = new SolidColorBrush(Color.FromRgb(114, 235, 209));
+    static readonly Brush grey = new SolidColorBrush(Color.FromRgb(205, 203, 229));
     static void InitGallery()
     {
         B("previousPage").Click += delegate
@@ -226,12 +226,16 @@ partial class OpenIPTV
         var border = new Border
         {
             BorderThickness = new Thickness(2),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(13),
             Padding = new Thickness(2)
         };
         var canvas = new Grid
         {
             ClipToBounds = true
+        };
+        canvas.SizeChanged += delegate
+        {
+            canvas.Clip = new RectangleGeometry(new Rect(0, 0, canvas.ActualWidth, canvas.ActualHeight), 9, 9);
         };
         int tone = (c.Title.GetHashCode() & 255) % 4;
         var colors = new[]
@@ -258,7 +262,7 @@ partial class OpenIPTV
         border.Child = canvas;
         box.Children.Add(border);
         box.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 6, 3, 2) });
-        box.Children.Add(new TextBlock { Text = FindMark(c) != null ? MarkText(c) : c.Playable ? c.Group : c.Children.Count + " episodes", Foreground = grey, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 3, 0) });
+        box.Children.Add(new TextBlock { Text = FindMark(c) != null ? MarkText(c) : c.Playable ? c.Group : c.Children.Count + (c.Children.Count == 1 ? " episode" : " episodes"), Foreground = grey, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 0, 3, 0) });
         var button = new Button
         {
             Content = box,
@@ -299,7 +303,7 @@ partial class OpenIPTV
         var c = (Channel)tile.Tag;
         pick = c;
         foreach (Button item in Get<WrapPanel>("tiles").Children)
-            ((Border)((StackPanel)item.Content).Children[0]).BorderBrush = item == tile ? mint : Brushes.Transparent;
+            ((Border)((StackPanel)item.Content).Children[0]).BorderBrush = item == tile ? accentBrush : Brushes.Transparent;
         var data = Details(c);
         T("pickName").Text = ShortTitle(tab == 3 && c.Show != null ? c.Show.Title : c.Display);
         B("watch").Visibility = Visibility.Visible;
@@ -345,7 +349,7 @@ partial class OpenIPTV
         {
             int seasons = c.Children.Select(e => e.Season).Distinct().Count();
             facts.Add(seasons + (seasons == 1 ? " season" : " seasons"));
-            facts.Add(c.Children.Count + " episodes");
+            facts.Add(c.Children.Count + (c.Children.Count == 1 ? " episode" : " episodes"));
         }
 
         if (data.Duration != "" && data.Duration != "00:00:00")

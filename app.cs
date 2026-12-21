@@ -208,7 +208,7 @@ partial class OpenIPTV
         };
         for (int i = 0; i < 3; i++)
         {
-            buttons[i].Background = i == index ? B("add").Background : System.Windows.Media.Brushes.Transparent;
+            buttons[i].Background = i == index ? accentBrush : System.Windows.Media.Brushes.Transparent;
             buttons[i].Foreground = i == index ? w.Background : w.Foreground;
         }
 
@@ -559,8 +559,8 @@ partial class OpenIPTV
         }
 
         B("continueTab").Visibility = section == 0 ? Visibility.Collapsed : Visibility.Visible;
-        B("continueTab").Background = tab == 3 ? mint : B("groupButton").Background;
-        B("continueTab").Foreground = tab == 3 ? w.Background : mint;
+        B("continueTab").Background = tab == 3 ? accentBrush : B("groupButton").Background;
+        B("continueTab").Foreground = tab == 3 ? w.Background : accentBrush;
         B("back").Visibility = folder == null ? Visibility.Collapsed : Visibility.Visible;
         B("back").Content = "←  Back to series";
         B("groupButton").Visibility = folder == null ? Visibility.Visible : Visibility.Collapsed;
@@ -579,7 +579,7 @@ partial class OpenIPTV
         string term = section == 0 ? "channel" : section == 1 ? "movie" : folder == null && tab == 0 ? "series" : "episode";
         string plural = term == "series" ? term : term + "s";
         T("count").Text = shown.Count.ToString("N0") + " " + (shown.Count == 1 ? term : plural);
-        T("library").Text = groupNames.Length.ToString("N0") + " groups";
+        T("library").Text = groupNames.Length.ToString("N0") + (groupNames.Length == 1 ? " group" : " groups");
         B("find").Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         B("find").Content = "Search " + (folder != null ? "series" : plural) + "   Ctrl+F";
         T("empty").Text = shown.Count > 0 ? "" : shelves[section].Count == 0 ? "Choose + Add and import a playlist that includes " + plural + "." : q != "" || selectedGroup != null ? "No matches. Reset your filters to see more." : tab == 1 ? "Select a star to save a favorite." : tab == 3 ? "Watch part of a movie or episode to pick up where you left off." : "Items played this session appear here.";
@@ -591,10 +591,10 @@ partial class OpenIPTV
         };
         for (int i = 0; i < tabs.Length; i++)
         {
-            tabs[i].Background = i == tab ? B("add").Background.Clone() : System.Windows.Media.Brushes.Transparent;
+            tabs[i].Background = i == tab ? accentBrush.Clone() : System.Windows.Media.Brushes.Transparent;
             if (i == tab)
                 tabs[i].Background.Opacity = .14;
-            tabs[i].Foreground = i == tab ? B("add").Background : w.Foreground;
+            tabs[i].Foreground = i == tab ? accentBrush : w.Foreground;
         }
 
         if (current == null && all.Count > 0)
@@ -727,6 +727,7 @@ partial class OpenIPTV
         w.WindowState = WindowState.Normal;
         w.WindowStyle = wide ? WindowStyle.None : WindowStyle.SingleBorderWindow;
         Get<Border>("rail").Visibility = Get<Border>("bar").Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+        Get<DockPanel>("shell").Margin = wide ? new Thickness(0) : new Thickness(14);
         w.WindowState = wide ? WindowState.Maximized : before;
         if (wide)
         {
@@ -1032,6 +1033,7 @@ partial class OpenIPTV
             {
                 Full();
             };
+            InitAppearance();
             InitTracks();
             InitLanguages();
             w.Closing += delegate

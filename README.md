@@ -15,6 +15,10 @@ Upgrading from 1.0? If your library only contains live channels, add the same pl
 
 OpenIPTV recognizes /movie/ and /series/ paths and common video file extensions. Series with season markers such as S01E02 are grouped by title and provider group. Choose a show, then select a season and episode. Press Esc to return to the series list. Unrecognized episode names may appear as standalone entries. The progress slider appears for on-demand video when VLC reports a duration and supports seeking.
 
+## Appearance
+
+Click the palette icon beside the gear in the lower left. Choose Aurora for violet and blue, Lagoon for teal and blue, or Sunset for peach and magenta. The theme changes immediately without restarting playback. Your selection is saved in %LOCALAPPDATA%\OpenIPTV\theme.txt.
+
 ## Poster galleries
 
 Select **Movies** or **Series** to browse the poster grid. Select a cover to see the synopsis, genre, duration and rating when available. Choose **Play** or **Browse episodes**, or select the highlighted cover again. Use Page Up and Page Down to move between pages. Use **Now playing** to return to a video while browsing.

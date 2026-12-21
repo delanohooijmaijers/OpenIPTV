@@ -1,20 +1,50 @@
 ﻿<?xml version="1.0" ?>
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenIPTV" Width="1220" Height="750" MinWidth="900" MinHeight="610" WindowStartupLocation="CenterScreen" Background="#101424" Foreground="#f6f9ff" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenIPTV" Width="1220" Height="750" MinWidth="960" MinHeight="610" WindowStartupLocation="CenterScreen" Background="#110F21" Foreground="#f6f9ff" FontFamily="Segoe UI" FontSize="14">
   <Window.Resources>
+    <LinearGradientBrush x:Key="Rim" StartPoint="0,0" EndPoint=".75,1">
+      <GradientStop Color="#66FFFFFF"/>
+      <GradientStop Color="#19FFFFFF" Offset=".55"/>
+      <GradientStop Color="#36FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Glass" StartPoint="0,0" EndPoint=".8,1">
+      <GradientStop Color="#89434365"/>
+      <GradientStop Color="#AE222039" Offset=".55"/>
+      <GradientStop Color="#96333050" Offset="1"/>
+    </LinearGradientBrush>
+    <Style TargetType="Slider">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Grid Height="20">
+              <Border Height="4" Background="#38FFFFFF" CornerRadius="2"/>
+              <Track Name="PART_Track">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="Slider.DecreaseLarge">
+                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="4" CornerRadius="2" Background="{DynamicResource Accent}"/></ControlTemplate></RepeatButton.Template>
+                  </RepeatButton>
+                </Track.DecreaseRepeatButton>
+                <Track.Thumb><Thumb Width="14" Height="14"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="White"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0"/></Track.IncreaseRepeatButton>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="Button">
-      <Setter Property="Background" Value="#28324a"/>
+      <Setter Property="Background" Value="#20FFFFFF"/>
       <Setter Property="Foreground" Value="#f6f9ff"/>
       <Setter Property="Padding" Value="14,9"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <Border x:Name="b" CornerRadius="11" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="Opacity" Value=".75"/>
+                <Setter TargetName="b" Property="Opacity" Value=".83"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="b" Property="Opacity" Value=".55"/>
@@ -34,13 +64,13 @@
       <Setter Property="Padding" Value="11"/>
     </Style>
     <Style x:Key="accent" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="#72ebd1"/>
-      <Setter Property="Foreground" Value="#101424"/>
+      <Setter Property="Background" Value="{DynamicResource Accent}"/>
+      <Setter Property="Foreground" Value="#110F21"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style TargetType="TextBox">
       <Setter Property="Padding" Value="9,8"/>
-      <Setter Property="Background" Value="#101424"/>
+      <Setter Property="Background" Value="#110F21"/>
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="BorderBrush" Value="#394563"/>
       <Setter Property="CaretBrush" Value="White"/>
@@ -58,7 +88,7 @@
                 <Thumb>
                   <Thumb.Template>
                     <ControlTemplate TargetType="Thumb">
-                      <Border Background="#52627e" CornerRadius="3" Margin="2,0"/>
+                      <Border Background="#4DFFFFFF" CornerRadius="3" Margin="2,0"/>
                     </ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
@@ -72,29 +102,48 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <DockPanel>
-    <Border Name="rail" Background="#192136" Width="342" Padding="18,22,18,16">
+  <Grid>
+    <Grid IsHitTestVisible="False">
+      <Grid.Background><SolidColorBrush Color="{DynamicResource Ink}"/></Grid.Background>
+      <Rectangle Opacity=".83">
+        <Rectangle.Fill><RadialGradientBrush Center=".02,.02" GradientOrigin=".02,.02" RadiusX=".62" RadiusY=".83">
+          <GradientStop Color="{DynamicResource Glow}"/><GradientStop Color="#00100F22" Offset="1"/>
+        </RadialGradientBrush></Rectangle.Fill>
+      </Rectangle>
+      <Rectangle Opacity=".6">
+        <Rectangle.Fill><RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX=".63" RadiusY=".78">
+          <GradientStop Color="{DynamicResource Flare}"/><GradientStop Color="#00100F22" Offset="1"/>
+        </RadialGradientBrush></Rectangle.Fill>
+      </Rectangle>
+      <Rectangle Opacity=".5">
+        <Rectangle.Fill><RadialGradientBrush Center=".12,1" GradientOrigin=".12,1" RadiusX=".5" RadiusY=".64">
+          <GradientStop Color="{DynamicResource Ocean}"/><GradientStop Color="#00100F22" Offset="1"/>
+        </RadialGradientBrush></Rectangle.Fill>
+      </Rectangle>
+    </Grid>
+  <DockPanel Name="shell" Margin="14">
+    <Border Name="rail" Background="{StaticResource Glass}" Width="342" Padding="17,17,17,10" CornerRadius="22" BorderBrush="{StaticResource Rim}" BorderThickness="1" Margin="0,0,14,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Top">
           <DockPanel Margin="0,0,0,21">
             <Button Name="add" DockPanel.Dock="Right" ToolTip="Add playlist or stream" Style="{StaticResource accent}" Padding="12,6">+  Add</Button>
             <StackPanel Orientation="Horizontal">
-              <Path Fill="#72ebd1" Stretch="Uniform" Width="33" Data="M0 6 Q0 0 6 0 H26 Q32 0 32 6 V20 Q32 26 26 26 H6 Q0 26 0 20 Z M12 6 V20 L23 13 Z"/>
+              <Path Fill="{DynamicResource Accent}" Stretch="Uniform" Width="33" Data="M0 6 Q0 0 6 0 H26 Q32 0 32 6 V20 Q32 26 26 26 H6 Q0 26 0 20 Z M12 6 V20 L23 13 Z"/>
               <TextBlock Text="OpenIPTV" FontSize="23" FontWeight="Bold" Margin="10,0,0,0"/>
             </StackPanel>
           </DockPanel>
-          <UniformGrid Columns="3" Margin="0,0,0,14">
+          <Border Background="#55100F22" Padding="4" CornerRadius="14" Margin="0,0,0,12"><UniformGrid Columns="3">
             <Button Name="live" FontWeight="SemiBold" Padding="0,10">Live TV</Button>
             <Button Name="movies" FontWeight="SemiBold" Padding="0,10">Movies</Button>
             <Button Name="series" FontWeight="SemiBold" Padding="0,10">Series</Button>
-          </UniformGrid>
-          <Border Background="#101424" CornerRadius="8" Padding="10,2">
+          </UniformGrid></Border>
+          <Border Background="#48100F22" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="12" Padding="10,1">
             <DockPanel>
-              <TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#adbcd5"></TextBlock>
+              <TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Foreground="#CDCBE5"></TextBlock>
               <Button Name="erase" DockPanel.Dock="Right" Style="{StaticResource icon}" FontSize="13" ToolTip="Clear search" Content=""/>
               <Grid>
-                <TextBox Name="search" BorderThickness="0" ToolTip="Search titles and groups (Ctrl+F)"/>
-                <TextBlock Name="hint" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="#adbcd5">Search channels or groups</TextBlock>
+                <TextBox Name="search" Background="Transparent" BorderThickness="0" ToolTip="Search titles and groups (Ctrl+F)"/>
+                <TextBlock Name="hint" IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0" Foreground="#CDCBE5">Search channels or groups</TextBlock>
               </Grid>
             </DockPanel>
           </Border>
@@ -103,7 +152,7 @@
             <Button Name="stars" Padding="2,8">Favorites</Button>
             <Button Name="recent" Padding="2,8">Recent</Button>
           </UniformGrid>
-          <Button Name="continueTab" Visibility="Collapsed" Padding="6,8" Margin="0,0,0,9" Foreground="#72ebd1">Continue Watching</Button>
+          <Button Name="continueTab" Visibility="Collapsed" Padding="6,8" Margin="0,0,0,9" Foreground="{DynamicResource Accent}">Continue Watching</Button>
           <Button Name="groupButton" HorizontalContentAlignment="Stretch" ToolTip="Filter by group">
             <Grid Width="276">
               <TextBlock Name="groupLabel" Text="All groups" TextTrimming="CharacterEllipsis" Margin="0,0,20,0"/>
@@ -115,7 +164,7 @@
               <StackPanel>
                 <Grid>
                   <TextBox Name="groupQuery"/>
-                  <TextBlock Name="groupHint" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False" Foreground="#adbcd5">Find a group</TextBlock>
+                  <TextBlock Name="groupHint" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False" Foreground="#CDCBE5">Find a group</TextBlock>
                 </Grid>
                 <ListBox Name="groups" Height="270" Margin="0,6,0,0" Background="Transparent" BorderThickness="0" Foreground="White" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                   <ListBox.ItemContainerStyle>
@@ -141,16 +190,17 @@
               </StackPanel>
             </Border>
           </Popup>
-          <Button Name="back" Margin="0,8,0,0" Background="#263552" Foreground="#72ebd1" Visibility="Collapsed">←  All series</Button>
+          <Button Name="back" Margin="0,8,0,0" Background="#493C66" Foreground="{DynamicResource Accent}" Visibility="Collapsed">←  All series</Button>
           <ComboBox Name="season" Visibility="Collapsed" Margin="0,6,0,0" Padding="6"/>
           <DockPanel Margin="2,6,0,5">
-            <Button Name="reset" DockPanel.Dock="Right" Foreground="#72ebd1" Padding="5,4" Background="Transparent">Reset</Button>
-            <TextBlock Name="count" VerticalAlignment="Center" Foreground="#adbcd5"/>
+            <Button Name="reset" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" Padding="5,4" Background="Transparent">Reset</Button>
+            <TextBlock Name="count" VerticalAlignment="Center" Foreground="#CDCBE5"/>
           </DockPanel>
         </StackPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
           <Button Name="clear" DockPanel.Dock="Right" ToolTip="Manage library" Style="{StaticResource icon}" Content=""/>
-          <TextBlock Name="library" Foreground="#adbcd5" VerticalAlignment="Center"/>
+          <Button Name="appearance" DockPanel.Dock="Right" Style="{StaticResource icon}" ToolTip="Color theme" Content="&#xE790;"/>
+          <TextBlock Name="library" Foreground="#CDCBE5" VerticalAlignment="Center"/>
         </DockPanel>
         <Grid>
           <DockPanel Name="details" Visibility="Collapsed">
@@ -159,14 +209,14 @@
                 <Button Name="savePick" Style="{StaticResource icon}" DockPanel.Dock="Right" ToolTip="Toggle favorite" Margin="6,0,0,0"/>
                 <Button Name="watch" Style="{StaticResource accent}" Padding="8,11">Play</Button>
               </DockPanel>
-              <Button Name="restart" Visibility="Collapsed" Background="Transparent" Padding="0,6" Foreground="#abb7ce">Start over</Button>
+              <Button Name="restart" Visibility="Collapsed" Background="Transparent" Padding="0,6" Foreground="#CDCBE5">Start over</Button>
               <Button Name="returnGrid" Margin="0,8,0,0" Visibility="Collapsed">Back to browse</Button>
             </StackPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Margin="2,6,9,0">
-                <TextBlock Name="pickName" TextWrapping="Wrap" FontWeight="Bold" FontSize="23" LineHeight="28"/>
-                <TextBlock Name="pickFacts" TextWrapping="Wrap" Foreground="#72ebd1" Margin="0,8,0,0"/>
-                <TextBlock Name="pickGenre" Foreground="#abb7ce" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                <TextBlock Name="pickName" TextWrapping="Wrap" FontWeight="Bold" FontSize="21" LineHeight="25"/>
+                <TextBlock Name="pickFacts" TextWrapping="Wrap" Foreground="{DynamicResource Accent}" Margin="0,4,0,0"/>
+                <TextBlock Name="pickGenre" Foreground="#CDCBE5" TextWrapping="Wrap" Margin="0,6,0,10"/>
                 <TextBlock Name="plot" Foreground="#e2e8f5" FontSize="14" TextWrapping="Wrap" LineHeight="21"/>
               </StackPanel>
             </ScrollViewer>
@@ -183,10 +233,10 @@
                       </Border>
                       <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                          <Setter TargetName="row" Property="Background" Value="#303b55"/>
+                          <Setter TargetName="row" Property="Background" Value="#19FFFFFF"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                          <Setter TargetName="row" Property="Background" Value="#265058"/>
+                          <Setter TargetName="row" Property="Background" Value="{DynamicResource Selected}"/>
                         </Trigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -200,29 +250,29 @@
                   <Button DockPanel.Dock="Right" Content="{Binding Mark}" Style="{StaticResource icon}" FontSize="16" Foreground="{Binding StarColor}" ToolTip="Toggle favorite" Tag="star" IsHitTestVisible="{Binding Playable}" Focusable="False"/>
                   <StackPanel>
                     <TextBlock Text="{Binding Display}" ToolTip="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="White" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Subtitle}" Foreground="#abb7ce" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Subtitle}" Foreground="#CDCBE5" FontSize="12" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                 </DockPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Name="empty" TextWrapping="Wrap" Foreground="#abb7ce" Margin="2,16" IsHitTestVisible="False"/>
+          <TextBlock Name="empty" TextWrapping="Wrap" Foreground="#CDCBE5" Margin="2,16" IsHitTestVisible="False"/>
         </Grid>
       </DockPanel>
     </Border>
     <DockPanel>
-      <Border Name="upNext" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="18,12" Background="#263552">
+      <Border Name="upNext" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="18,12" Background="#493C66">
         <DockPanel>
           <Button Name="playNow" DockPanel.Dock="Right" Style="{StaticResource accent}">Play now</Button>
           <Button Name="cancelNext" DockPanel.Dock="Right" Margin="0,0,10,0">Cancel</Button>
           <TextBlock Name="upText" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
         </DockPanel>
       </Border>
-      <Border DockPanel.Dock="Bottom" Name="bar" Padding="18,14">
+      <Border DockPanel.Dock="Bottom" Name="bar" Padding="14,11" Margin="0,12,0,0" Background="{StaticResource Glass}" CornerRadius="19" BorderThickness="1" BorderBrush="{StaticResource Rim}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
             <Button Name="prev" Style="{StaticResource icon}" Content="" ToolTip="Previous item"/>
-            <Button Name="play" Style="{StaticResource icon}" Background="#72ebd1" Foreground="#101424" Content="" ToolTip="Play or pause"/>
+            <Button Name="play" Style="{StaticResource icon}" Background="{DynamicResource Accent}" Foreground="#110F21" Content="" ToolTip="Play or pause"/>
             <Button Name="next" Style="{StaticResource icon}" Content="" ToolTip="Next item"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -235,7 +285,7 @@
           </StackPanel>
           <StackPanel VerticalAlignment="Center" Margin="10,0">
             <TextBlock Name="title" Text="Nothing playing" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-            <TextBlock Name="status" Foreground="#abb7ce" TextTrimming="CharacterEllipsis" FontSize="12"/>
+            <TextBlock Name="status" Foreground="#CDCBE5" TextTrimming="CharacterEllipsis" FontSize="12"/>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -246,7 +296,7 @@
       </DockPanel>
       <Grid>
         <Popup Name="transport" Placement="Center" PlacementTarget="{Binding ElementName=player}" StaysOpen="True" AllowsTransparency="True" Focusable="False">
-          <Border CornerRadius="14" Background="#F2101424" BorderBrush="#40516B" BorderThickness="1" Padding="12,7">
+          <Border CornerRadius="14" Background="#EB17142A" BorderBrush="#50FFFFFF" BorderThickness="1" Padding="12,7">
             <StackPanel>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <Button Name="widePlay" Style="{StaticResource icon}" Content="&#xE768;" ToolTip="Play or pause (Space)"/>
@@ -255,52 +305,119 @@
                 <Button Name="wideSubs" Margin="0,0,8,0" ToolTip="Subtitle languages (S)">Subtitles</Button>
                 <Button Name="wideExit" Style="{StaticResource icon}" Content="&#xE73F;" ToolTip="Exit fullscreen (Esc)"/>
               </StackPanel>
-              <TextBlock Name="wideStatus" HorizontalAlignment="Center" Foreground="#72ebd1" MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="13"/>
+              <TextBlock Name="wideStatus" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}" MaxWidth="320" TextTrimming="CharacterEllipsis" FontSize="13"/>
             </StackPanel>
           </Border>
         </Popup>
-        <Grid Name="player" Background="Black" ClipToBounds="True">
-        <Viewbox Stretch="UniformToFill">
-          <Canvas Width="1000" Height="700">
-            <Canvas.Background>
-              <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#111831"/>
-                <GradientStop Color="#474782" Offset=".35"/>
-                <GradientStop Color="#ff897d" Offset=".61"/>
-                <GradientStop Color="#ffc481" Offset=".66"/>
-                <GradientStop Color="#836496" Offset=".665"/>
-                <GradientStop Color="#142340" Offset="1"/>
-              </LinearGradientBrush>
-            </Canvas.Background>
-            <Ellipse Clip="M0 0 H160 V130 H0 Z" Canvas.Left="603" Canvas.Top="334" Width="160" Height="160" Fill="#ffce96"/>
-            <Path Fill="#b17594" Data="M0 400L210 372 360 431 500 422 650 454 790 419 930 365 1000 384V465H0Z"/>
-            <Path Fill="#524e83" Data="M0 336 L120 360 209 412 305 421 446 472 H0Z M1000 340 L883 393 815 400 680 465 1000 465Z"/>
-            <Path Fill="#303861" Data="M0 372L150 428 233 465 300 482H0Z M1000 390L912 415 847 458 767 477H1000Z"/>
-            <Path Fill="#ffb585" Opacity=".7" Data="M600 466h152l-89 5Z M620 477h110l-56 4Z M642 490h100l-64 4Z M583 503h122l-36 3Z M650 520h90l-33 3Z M620 546h80l-22 2Z"/>
-            <Path Fill="#192541" Data="M0 453L180 490 283 541 408 562 498 600 0 640Z M1000 498L901 548 826 572 740 607 1000 619Z"/>
-            <Path Fill="#111b34" Data="M0 523L178 580 281 632 490 664 618 700H0Z M1000 550L837 628 740 648 618 700H1000Z"/>
-          </Canvas>
-        </Viewbox>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,130">
-          <TextBlock Name="welcome" FontSize="33" FontWeight="SemiBold" HorizontalAlignment="Center">Watch live TV</TextBlock>
-          <TextBlock Name="desc" Margin="0,8,0,22" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="390">Open an M3U playlist or enter a stream URL.</TextBlock>
-          <Button Name="start" Style="{StaticResource accent}" HorizontalAlignment="Center" Padding="24,12">Add channels</Button>
-          <Button Name="find" HorizontalAlignment="Center" Background="#263151" Padding="16,8" Margin="0,10,0,0">Search channels   Ctrl+F</Button>
-        </StackPanel>
-        <Grid Name="screen" Visibility="Collapsed"/>
+        <Grid Name="player" Background="Transparent" ClipToBounds="True">
+          <Border Name="landscape" CornerRadius="22" ClipToBounds="True">
+            <Viewbox Stretch="UniformToFill">
+              <Canvas Width="1200" Height="820">
+                <Canvas.Background>
+                  <LinearGradientBrush StartPoint=".5,0" EndPoint=".5,1">
+                    <GradientStop Color="{DynamicResource Ink}"/>
+                    <GradientStop Color="{DynamicResource Glow}" Offset=".47"/>
+                    <GradientStop Color="{DynamicResource Flare}" Offset=".68"/>
+                    <GradientStop Color="#FEAC94" Offset=".75"/>
+                    <GradientStop Color="{DynamicResource Ocean}" Offset=".75"/>
+                    <GradientStop Color="#161631" Offset="1"/>
+                  </LinearGradientBrush>
+                </Canvas.Background>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="952" Canvas.Top="317" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="551" Canvas.Top="74" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="17" Canvas.Top="177" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="953" Canvas.Top="313" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="688" Canvas.Top="287" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="87" Canvas.Top="376" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="350" Canvas.Top="364" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="869" Canvas.Top="84" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="491" Canvas.Top="30" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="275" Canvas.Top="263" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="133" Canvas.Top="400" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="789" Canvas.Top="408" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="212" Canvas.Top="153" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="463" Canvas.Top="375" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="183" Canvas.Top="399" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="433" Canvas.Top="207" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="703" Canvas.Top="418" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="412" Canvas.Top="366" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="846" Canvas.Top="32" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="1011" Canvas.Top="75" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="488" Canvas.Top="221" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="233" Canvas.Top="309" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="252" Canvas.Top="395" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="408" Canvas.Top="107" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="20" Canvas.Top="46" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="1109" Canvas.Top="12" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="177" Canvas.Top="297" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="1104" Canvas.Top="105" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="144" Canvas.Top="207" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="195" Canvas.Top="362" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="301" Canvas.Top="92" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="88" Canvas.Top="31" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="1140" Canvas.Top="353" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="309" Canvas.Top="385" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="1182" Canvas.Top="21" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="1.6" Height="1.6" Canvas.Left="828" Canvas.Top="125" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="1038" Canvas.Top="26" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="753" Canvas.Top="349" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="1161" Canvas.Top="400" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="181" Canvas.Top="181" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="752" Canvas.Top="235" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="827" Canvas.Top="105" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="41" Canvas.Top="198" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="677" Canvas.Top="4" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="232" Canvas.Top="113" Opacity="0.35" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="913" Canvas.Top="142" Opacity="0.65" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="185" Canvas.Top="161" Opacity="0.82" Fill="White"/>
+              <Ellipse Width="2.6" Height="2.6" Canvas.Left="587" Canvas.Top="56" Opacity="0.82" Fill="White"/>
+                <Path Opacity=".7" Data="M-70 290 Q 180 500 491 213 T 1270 72 L1270 -10 Q850 -90 550 120 T-70 90 Z">
+                  <Path.Fill><LinearGradientBrush StartPoint=".4,0" EndPoint=".6,1"><GradientStop Color="Transparent"/><GradientStop Color="{DynamicResource Ocean}" Offset=".78"/><GradientStop Color="#8C8DF9FF" Offset="1"/></LinearGradientBrush></Path.Fill>
+                  <Path.Effect><BlurEffect Radius="38"/></Path.Effect>
+                </Path>
+                <Path Opacity=".56" Data="M-50 237 C240 600 610 -50 1230 170 L1230 292 C790 10 380 617 -50 306Z" Fill="{DynamicResource SeaBrush}">
+                  <Path.Effect><BlurEffect Radius="36"/></Path.Effect>
+                </Path>
+                <Ellipse Canvas.Left="881" Canvas.Top="177" Width="112" Height="112" Fill="#88FFEBF2"><Ellipse.Effect><BlurEffect Radius="65"/></Ellipse.Effect></Ellipse>
+                <Path Fill="#FFF6F0" Data="M945 186 A48 48 0 1 0 982 250 A45 45 0 0 1 945 186Z"/>
+                <Path Fill="#624779" Opacity=".8" Data="M0 400L95 442 122 436 240 493 284 472 395 542 451 524 560 565 628 548 709 570 863 481 921 490 1060 381 1150 445 1200 415V615H0Z"/>
+                <Path Fill="#3F376A" Data="M0 438L112 484 139 475 257 523 315 516 409 579 571 614 H0Z M1200 405 L1103 423 1064 491 940 511 847 570 710 615 H1200Z"/>
+                <Path Fill="#28264D" Data="M0 468 L119 524 214 540 301 590 487 623 H0Z M1200 491L1089 546 991 560 929 601 803 623 H1200Z"/>
+                <Path Opacity=".4" Fill="#FFDCDE" Data="M500 619h190l-78 3Z M567 630h165l-80 4Z M423 652h247l-134 3Z M591 672h92l-64 4Z M479 722h215l-158 3Z"/>
+                <Path Fill="#161832" Data="M0 537 Q124 599 220 613 T507 695 L0 739Z M1200 559 Q1100 597 1053 610 T793 684 L1200 748Z"/>
+                <Path Fill="#0E1127" Data="M0 625 Q200 698 342 724 T730 820 H0Z M1200 649 Q1045 703 931 741 T680 820 H1200Z"/>
+              </Canvas>
+            </Viewbox>
+          </Border>
+          <Border Name="frost" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40" Width="{Binding ActualWidth, ElementName=welcomePane}" Height="{Binding ActualHeight, ElementName=welcomePane}">
+            <Rectangle Name="refraction">
+              <Rectangle.Effect><BlurEffect Radius="24"/></Rectangle.Effect>
+            </Rectangle>
+          </Border>
+          <Border Name="welcomePane" VerticalAlignment="Center" HorizontalAlignment="Center" BorderBrush="{StaticResource Rim}" BorderThickness="1" CornerRadius="26" Padding="32,26" Background="#90181134" Margin="0,0,0,40">
+            <StackPanel>
+              <TextBlock Name="welcome" FontSize="33" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="390">Watch live TV</TextBlock>
+              <TextBlock Name="desc" Margin="0,9,0,23" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="82" MaxWidth="370">Open an M3U playlist or enter a stream URL.</TextBlock>
+              <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                <Button Name="start" Style="{StaticResource accent}" Padding="18,12">Add media</Button>
+                <Button Name="find" Margin="9,0,0,0" Padding="15,12">Search channels   Ctrl+F</Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        <Grid Name="screen" Background="Black" Visibility="Collapsed"/>
         </Grid>
-        <DockPanel Name="gallery" Visibility="Collapsed" Background="#101424" Margin="20,16,12,0">
+        <DockPanel Name="gallery" Visibility="Collapsed" Background="Transparent" Margin="9,7,0,0">
           <DockPanel DockPanel.Dock="Top" Margin="7,0,14,14">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
               <Button Name="resumeVideo" Margin="0,0,12,0" Visibility="Collapsed">Now playing</Button>
               <Button Name="previousPage" Content="&#xE76B;" Style="{StaticResource icon}" ToolTip="Previous page"/>
-              <TextBlock Name="pageText" Foreground="#abb7ce" VerticalAlignment="Center" Margin="6,0"/>
+              <TextBlock Name="pageText" Foreground="#CDCBE5" VerticalAlignment="Center" Margin="6,0"/>
               <Button Name="nextPage" Content="&#xE76C;" Style="{StaticResource icon}" ToolTip="Next page"/>
             </StackPanel>
-            <TextBlock Name="heading" FontSize="25" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Name="heading" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
           </DockPanel>
           <Grid>
-            <TextBlock Name="galleryEmpty" TextAlignment="Center" VerticalAlignment="Center" Foreground="#abb7ce" TextWrapping="Wrap" Margin="30"/>
+            <TextBlock Name="galleryEmpty" TextAlignment="Center" VerticalAlignment="Center" Foreground="#CDCBE5" TextWrapping="Wrap" Margin="30"/>
             <ScrollViewer Name="scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <WrapPanel Name="tiles" VerticalAlignment="Top"/>
             </ScrollViewer>
@@ -309,5 +426,5 @@
       </Grid>
     </DockPanel>
   </DockPanel>
+  </Grid>
 </Window>
-

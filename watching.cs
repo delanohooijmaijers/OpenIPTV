@@ -333,7 +333,7 @@ partial class OpenIPTV
         };
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(m.Position, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(0, m.Length - m.Position), GridUnitType.Star) });
-        bar.Children.Add(new Border { Background = mint });
+        bar.Children.Add(new Border { Background = accentBrush });
         canvas.Children.Add(bar);
     }
 
