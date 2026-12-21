@@ -1069,7 +1069,12 @@ partial class OpenIPTV
                 }
 
             Reset();
-            w.Loaded += delegate { if (current == null) OpenHome(); };
+            w.Loaded += delegate
+            {
+                if (current == null)
+                    OpenHome();
+                w.Dispatcher.InvokeAsync(ShowFirstRunNotice, DispatcherPriority.ApplicationIdle);
+            };
             if (all.Count > 0)
             {
                 Idle("Ready to watch", "Choose a channel from your library.");
@@ -1259,7 +1264,7 @@ partial class OpenIPTV
                 menu.Items.Add(clear);
                 menu.Items.Add(new Separator());
                 var about = new MenuItem { Header = "About OpenIPTV…" };
-                about.Click += delegate { ShowAbout(); };
+                about.Click += delegate { ShowResponsibleUse(false); };
                 menu.Items.Add(about);
                 menu.PlacementTarget = B("clear");
                 B("clear").ContextMenu = menu;

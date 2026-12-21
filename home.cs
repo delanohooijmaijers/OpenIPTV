@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -13,12 +14,34 @@ partial class OpenIPTV
     static bool homeActive;
     static CancellationTokenSource homeArt;
 
-    static void ShowAbout()
+    static void ShowFirstRunNotice()
     {
+        string acknowledgment = Path.Combine(Path.GetDirectoryName(path), "responsible-use-acknowledged");
+        if (File.Exists(acknowledgment) || !ShowResponsibleUse(true))
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(acknowledgment));
+            File.WriteAllText(acknowledgment, "Acknowledged");
+        }
+        catch (IOException)
+        {
+            MessageBox.Show(w, "The acknowledgment could not be saved. You may see this notice again.", "OpenIPTV");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            MessageBox.Show(w, "The acknowledgment could not be saved. You may see this notice again.", "OpenIPTV");
+        }
+    }
+
+    static bool ShowResponsibleUse(bool firstRun)
+    {
+        string title = firstRun ? "Welcome to OpenIPTV" : "About OpenIPTV";
         var dialog = new Window
         {
             Owner = w,
-            Title = "About OpenIPTV",
+            Title = title,
             Width = 480,
             SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize,
@@ -34,7 +57,7 @@ partial class OpenIPTV
         dialog.Content = content;
         content.Children.Add(new TextBlock
         {
-            Text = "About OpenIPTV",
+            Text = title,
             FontSize = 25,
             FontWeight = FontWeights.SemiBold
         });
@@ -51,13 +74,13 @@ partial class OpenIPTV
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 21
         });
-        var close = HomeButton("Close", true, dialog.Close);
+        var close = HomeButton(firstRun ? "OK" : "Close", true, delegate { dialog.DialogResult = true; });
         close.IsDefault = true;
-        close.IsCancel = true;
+        close.IsCancel = !firstRun;
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.Margin = new Thickness(0, 20, 0, 0);
         content.Children.Add(close);
-        dialog.ShowDialog();
+        return dialog.ShowDialog() == true;
     }
 
     static void InitHome()

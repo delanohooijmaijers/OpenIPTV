@@ -6,6 +6,8 @@ A native Windows player for HTTP and HTTPS streams, M3U playlists and HLS. Searc
 
 OpenIPTV is only a media player. It does not provide channels, streams, playlists, or subscriptions. Use it only to access content you have permission to watch. The OpenIPTV project does not condone copyright infringement or other abuse.
 
+OpenIPTV shows this statement the first time you launch it. Select **OK** to acknowledge it for your Windows account. You can read it again under **Settings → About OpenIPTV**.
+
 ![OpenIPTV Home with the featured banner and Continue Watching](preview.png)
 
 ## Screenshots
