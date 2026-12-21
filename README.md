@@ -2,6 +2,10 @@
 
 A native Windows player for HTTP and HTTPS streams, M3U playlists and HLS. Search channels and groups while you watch, star a station directly in the list, or switch back to a recently played channel.
 
+## Responsible use
+
+OpenIPTV is only a media player. It does not provide channels, streams, playlists, or subscriptions. Use it only to access content you have permission to watch. The OpenIPTV project does not condone copyright infringement or other abuse.
+
 ![OpenIPTV Home with the featured banner and Continue Watching](preview.png)
 
 ## Screenshots
