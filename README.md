@@ -110,3 +110,7 @@ Run `./tests/security.ps1` in PowerShell 7 to check the security limits without 
 ## License
 
 [MIT](LICENSE). Contributions are welcome.
+
+## Code signing policy
+
+See the [code signing policy](docs/code-signing.md) for enrollment status, release verification, and the signing process.

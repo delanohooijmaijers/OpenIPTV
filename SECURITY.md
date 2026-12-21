@@ -8,7 +8,7 @@ Security fixes are published in the latest [GitHub release](https://github.com/d
 
 ## Release verification
 
-GitHub Actions builds and tests the Windows executable, publishes its SHA-256 checksum in `SHA256SUMS.txt`, and attests the build output. The executable remains unsigned for Windows Authenticode. Verify the checksum against the file from the same release. If you have the GitHub CLI, you can also verify the GitHub Actions provenance.
+GitHub Actions builds and tests the Windows executable, publishes its SHA-256 checksum in `SHA256SUMS.txt`, and attests the build output. Releases through v1.9.0 are unsigned. The future release pipeline requires a valid Authenticode signature before publishing. See the [code signing policy](docs/code-signing.md) for enrollment status.
 
 ```powershell
 Get-FileHash .\OpenIPTV.exe -Algorithm SHA256
